@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { h } from './h'
-import { hybridTemplate, fallbackTemplate } from './templates'
+import { hybridTemplate, fallbackTemplate, fallbackTitleSize } from './templates'
 
 const data = {
   title: 'Rewriting Our Engine',
@@ -99,5 +99,27 @@ describe('fallbackTemplate', () => {
   })
   it('renders the separated SH mark in the site signature', () => {
     expectSeparatedMark(fallbackTemplate({ ...data, cover: null }))
+  })
+})
+
+describe('fallbackTitleSize', () => {
+  it('keeps short titles at full size', () => {
+    expect(fallbackTitleSize('Rewriting Our Engine')).toBe(76)
+  })
+  it('shrinks long titles so they stay above the site mark', () => {
+    expect(fallbackTitleSize('Agent handoffs are a state machine, not a message')).toBe(64)
+    expect(fallbackTitleSize("AI coding agents don't know which decisions are mine to make")).toBe(56)
+  })
+  it('applies the size to the fallback title', () => {
+    const title = "AI coding agents don't know which decisions are mine to make"
+    const sizes: number[] = []
+    const walk = (n: any) => {
+      if (n && n.props) {
+        if (n.props.style?.fontFamily === 'Fraunces') sizes.push(n.props.style.fontSize)
+        ;[].concat(n.props.children ?? []).forEach(walk)
+      }
+    }
+    walk(fallbackTemplate({ ...data, title, cover: null }))
+    expect(sizes).toEqual([56])
   })
 })

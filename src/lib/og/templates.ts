@@ -231,6 +231,14 @@ export function hybridTemplate(d: OgData): OgNode {
 }
 
 // ---------- Fallback: post has NO cover ----------
+// The fallback title column is only 480px wide, so a long title at 76px runs
+// down into the site mark. Shrink it in steps as the title gets longer.
+export function fallbackTitleSize(title: string): number {
+  if (title.length <= 32) return 76
+  if (title.length <= 50) return 64
+  return 56
+}
+
 export function fallbackTemplate(d: OgData): OgNode {
   return h(
     'div',
@@ -273,7 +281,7 @@ export function fallbackTemplate(d: OgData): OgNode {
             maxWidth: 480,
             fontFamily: 'Fraunces',
             fontWeight: 600,
-            fontSize: 76,
+            fontSize: fallbackTitleSize(d.title),
             lineHeight: 1.04,
             letterSpacing: -1,
           },
