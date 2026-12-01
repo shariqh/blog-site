@@ -48,7 +48,7 @@ The week after the paid plan went live, a bot found the sign-up form.
 
 The [Oris](https://orisnotes.com) home page has a small sign-up form for news about Oris Pro. Each sign-up sends two emails, a confirmation to the person and a notice to me. Both go through the same Resend account that delivers licence emails to people who buy the app, on a free plan that allows 100 emails a day. That had always been plenty. Before that week the form had gone more than two weeks without a single sign-up.
 
-On Wednesday, November 25, I got ten "New signup" notices, eight of them inside an hour that evening. I asked Claude Code, the coding agent I build Oris with, whether they were real.
+On Wednesday, November 25, I got ten "New signup" notices, eight of them inside an hour that evening. The addresses looked random to me, so I went digging. I build Oris with Claude Code ([more on that here](/blog/ai-became-my-operating-model)), so "we" below means the two of us.
 
 <Image
   src="/static/images/blog/subscription-bombing-newsletter-form/img1.png"
@@ -67,7 +67,7 @@ My rate limiter was on and counting the whole time, and it never refused one of 
 
 The job was clear on Wednesday night. Stop my site from emailing strangers, without making sign-up harder for real people, before the bounces and spam reports hurt the sender that licence emails depend on. I also had a note to my beta users scheduled to go out from that same sender the following Tuesday.
 
-Claude had the cause, a fix filed as an issue, and a list of eleven fake contacts to remove. I picked "Leave it for now."
+By the end of the evening we had the cause, a fix written up as an issue, and a list of eleven fake contacts to remove. I chose to leave it for now.
 
 <Image
   src="/static/images/blog/subscription-bombing-newsletter-form/img2.png"
@@ -80,15 +80,15 @@ That was the wrong call, and the chart is what it cost. The bot kept going throu
 
 ## Thanksgiving morning
 
-At 8:57am I told Claude we needed a solution after all.
+At 8:57am I decided we needed a fix after all.
 
-By 9:00am it had the numbers. The account had sent 160 emails that day against a plan that allows 100. The bounce rate for the day was about 8% and the spam-complaint rate about 0.8%. Resend's [documented limits](https://resend.com/docs/knowledge-base/account-quotas-and-limits) are 4% and 0.08%.
+By 9:00am we had the numbers. The account had sent 160 emails that day against a plan that allows 100. The bounce rate for the day was about 8% and the spam-complaint rate about 0.8%. Resend's [documented limits](https://resend.com/docs/knowledge-base/account-quotas-and-limits) are 4% and 0.08%.
 
-By 9:05am it had caught two of the bot's requests on a live request log: one hosting network, a fake Chrome-on-Windows user agent, and a plain form post. The real page submits with JavaScript. The bot had copied the form out of the HTML and was replaying it without ever running the page.
+By 9:05am we had caught two of the bot's requests on a live request log: one hosting network, a fake Chrome-on-Windows user agent, and a plain form post. The real page submits with JavaScript. The bot had copied the form out of the HTML and was replaying it without ever running the page.
 
 That gap became the fix. When a real visitor presses the button, the page's script adds a small marker to the request. The marker is not in the HTML, so a scraper that copies the form never sees it. A post that arrives without it gets the same "ok" a real sign-up gets and is quietly dropped, so the bot learns nothing. It is a honeypot pointed the other way. A honeypot catches bots that fill in too much, and this catches clients that run too little.
 
-A worker agent wrote the change with tests, a second, different model reviewed it, and by 9:12am it was a pull request waiting for me. I was on bad internet and could not open my own dashboards.
+By 9:12am we had the change written, tested and reviewed, and waiting as a pull request. I was on bad internet and could not open my own dashboards, so I approved the merge on trust.
 
 <Image
   src="/static/images/blog/subscription-bombing-newsletter-form/img3.png"
@@ -97,11 +97,11 @@ A worker agent wrote the change with tests, a second, different model reviewed i
   height={1000}
 />
 
-The fix merged at 9:20am and was live at 9:21am. I signed in to Cloudflare myself, because the agent cannot type my password, and at 9:22am a firewall rule was refusing sign-up posts from the bot's hosting network. It blocks that one network and not the country, so a real visitor in the Netherlands can still sign up.
+The fix merged at 9:20am and was live at 9:21am. I signed in to Cloudflare, and at 9:22am a firewall rule was refusing sign-up posts from the bot's hosting network. It blocks that one network and not the country, so a real visitor in the Netherlands can still sign up.
 
-To check the live site without emailing anyone, Claude posted an address that could never be valid. Without the marker the site answered "ok", which means the post was dropped before anything looked at the address. With the marker it answered with the usual "that doesn't look like a valid email address." Nothing was sent either way.
+To check the live site without emailing anyone, we posted an address that could never be valid. Without the marker the site answered "ok", which means the post was dropped before anything looked at the address. With the marker it answered with the usual "that doesn't look like a valid email address." Nothing was sent either way.
 
-At 9:43am, on my word, the 76 fake contacts were deleted.
+At 9:43am we deleted the 76 fake contacts.
 
 ## What it cost, and what changed
 
@@ -117,7 +117,5 @@ Some things I changed and some I did not:
 - A visitor with JavaScript turned off is now silently not signed up. I accepted that trade.
 - My code comment on that form called a CAPTCHA the next hardening step "IF real abuse shows up." It showed up, and I still have not added one. Putting Cloudflare Turnstile on the site of a privacy-first product is a decision I have not made.
 - Sign-up emails and licence emails still share one account on the free plan. Whether to change that is an open item.
-
-That morning is also a fair picture of how Oris gets built now, which I wrote about in [AI became my operating model](/blog/ai-became-my-operating-model). Claude read the notices, compared the fake sign-ups with real ones, checked the limiter's counters, watched live requests, had the fix written and reviewed, and verified it on the live site. It would not merge code on the sign-up path, change a firewall setting or delete a contact without my word, and it could not sign in for me. Three approvals and a Cloudflare sign-in were my share of the work that morning, and that division is why I could hand over the merge from bad Wi-Fi.
 
 Two weeks into selling Oris, a script on a hosting network put my licence emails at risk, and the expensive part was the night I let it run. The next odd thing in my inbox gets its cheap fix the same evening.
