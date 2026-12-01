@@ -1,0 +1,99 @@
+---
+title: "Why I gave up on Apple's on-device model for my workout app"
+date: '2026-11-23'
+tags:
+  - field-notes
+  - ios
+  - on-device-ai
+  - apple-foundation-models
+summary: >-
+  Reps & Co. has a quick action called Shorter that trims a workout to fit the
+  time you have. I wanted Apple's on-device model to do the trimming, but only 1
+  of its 128 trimmed workouts actually fit the time I gave it. So Shorter now
+  uses a simple rule instead of the model.
+draft: false
+hero:
+  image: /static/images/blog/apple-on-device-model-let-us-down/cover.png
+  alt: Cover illustration for "Why I gave up on Apple's on-device model for my workout app".
+  prompt: >-
+    Style: rich conceptual editorial illustration, like a Wired or New Yorker
+    feature spread, with one clear central metaphor. Painterly flat shading,
+    depth, texture, sophisticated. Constrained to the palette.
+
+
+    Visual concept only: A set of iron weight plates on bare concrete, a yellow
+    measuring tape coiled loosely beside them, overhead shot, single-source
+    natural light casting long shadows across the plate faces, no other objects
+    or text. Do not depict or quote any phrase from the article title or
+    summary.
+
+
+    Strict, limited color palette ONLY: deep navy ink (#15233a) as the dominant
+    base, warm ochre/mustard (#d49a3a), muted terracotta red (#b04a3a), and soft
+    cream/paper (#f3e8d2). Warm, calm, intelligent, premium editorial feel. Do
+    NOT render any readable words, letters, numbers, captions, labels, interface
+    text, signs, headlines, sentences, or paragraphs. Use only abstract shapes,
+    symbolic objects, and nonverbal diagrams because a title will be overlaid
+    afterward. No photorealistic human faces. Wide 3:2 landscape composition
+    with deliberate empty negative space in the LEFT third so a title can be
+    overlaid later.
+  style: conceptual
+---
+
+## What I wanted
+
+[Reps & Co.](https://bundleapps.io/work/reps-and-co/) is a workout app we're building for iPhone. It has a quick action called Shorter for days when you have less time than your workout plan calls for. I wanted Shorter to run on Apple's on-device model, the one Apple ships in its Foundation Models framework. That model runs right on the phone with no server, so trimming a workout seemed like an easy thing to hand it.
+
+## What Shorter has to do
+
+You pick how much time you have, either 15, 20, 25 or 30 minutes. Shorter then trims that day's workout so it takes close to that long without going over. To get there, it can cut sets, reps, weight or rest time, or drop an exercise. It can't add an exercise that wasn't in the workout.
+
+## What I tried
+
+Before I handed Shorter over to the model, I wanted to see how well it did. My own training plan has 32 workouts, so I asked the model to trim each one to each of the four times. That came to 128 tries. For each try I checked whether the trimmed workout came out close to the time I asked for, and how long the model took to answer.
+
+## What happened
+
+Only 1 of the 128 trimmed workouts came out close to the time I asked for. That time, I asked for 20 minutes and got an 18-minute workout. About half the time, the workout came back as long as it was before. The rest of the time, the model cut it down to 7 to 9 minutes, whether I asked for 15 minutes or 30. Each answer took about 13 seconds, and the slowest took 51.
+
+<Image
+  src="/static/images/blog/apple-on-device-model-let-us-down/shorter-results.png"
+  alt="Results of 128 tries at shortening a workout. One came out close to the time asked for, 18 minutes when 20 were asked. About half weren't shortened at all. The rest were cut to 7 to 9 minutes whatever time was asked. Each answer took about 13 seconds, and the slowest took 51."
+  width={1600}
+  height={1191}
+/>
+
+Thirteen seconds is a long time to stand between sets waiting on your phone.
+
+I ran all of this in the iOS Simulator, where the model runs without Apple's safety filter, so a real iPhone may answer a little differently. I also tested only this one feature, with one prompt and one version of the model, so this isn't a verdict on the model in general.
+
+So Shorter doesn't use Apple's model anymore. It now trims workouts with a simple rule written in code, with no model involved. The rule never adds anything to a workout, and it answers in under a hundredth of a second. Apple's model still runs the app's Lighter and Harder options, and it still adjusts workouts when you're missing equipment.
+
+Here's what I'm taking from it.
+
+Test the model on the real task before you trust it. Running every workout in the plan at every time length showed misses that a few hand-picked tries would have hidden.
+
+Have a simple version you can predict. The rule does the same thing every time, and when a feature has a hard limit, like Shorter's time limit, that matters more than anything clever.
+
+Count the waiting time as part of how good a feature is. A 13-second pause in the middle of a workout is something the person lifting actually feels.
+
+## So is Apple's model worth your time?
+
+For some features, yes. Shorter wasn't the only place I tried the model, and I still use it in two apps.
+
+In Reps & Co., it makes a workout lighter or harder, swaps an exercise when you're missing equipment, and changes a workout based on a request you type in.
+
+In Matryoshka, another iPhone app we're building for keeping track of where things are stored at home, it does four things. It names a thing from what the camera sees and the words on its packaging. It turns a spoken note like "I moved the tent and two coolers to the storage unit" into what moved and where. It finds everything you own in a category like camping gear, and it suggests a room for things you haven't put away yet.
+
+Those features have something in common. In each one, the model reads a few words and hands back a short answer in a fixed shape. In Matryoshka, the app then checks that answer. A search for camping gear can only list things you've added to the app, and room suggestions only include rooms you've set up. Shorter was different. Trimming a workout to 20 minutes means adding up sets and rest until they fit, and the model couldn't do that.
+
+<Image
+  src="/static/images/blog/apple-on-device-model-let-us-down/where-it-fits.png"
+  alt="Where Apple's on-device model fits. Worth trying for features that take a few words and give a short answer, like making a workout lighter or harder, swapping an exercise for missing equipment, naming a thing from its packaging, turning a spoken note into what moved, or finding everything in a category, as long as the app checks the answer and has a fallback. Not worth it for anything that means doing math, like fitting a workout into 20 minutes."
+  width={1600}
+  height={1600}
+/>
+
+Every one of these features also needs a backup plan. The model only runs on iPhones with Apple Intelligence turned on, so on any other phone, Matryoshka falls back to plain rules or skips the feature.
+
+I didn't test those features as thoroughly as Shorter, so treat this as my experience, not a measurement. Don't build a feature that depends on the model doing math, like fitting a workout into a time limit. Do try it for features that turn a few words into a short answer in a fixed shape, as long as your app checks the answer and has a fallback. For those, the model is free to use, keeps your text on the phone and works without a connection.
