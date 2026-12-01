@@ -1,0 +1,87 @@
+---
+title: 'I stopped accepting "all tests pass" from my AI coding agent'
+date: "2026-12-01"
+tags:
+  - ai
+  - agents
+  - workflow
+  - testing
+  - ios
+summary: >-
+  For three weeks my AI coding agent handed me builds with passing tests, and I
+  found the bugs in the middle of my workouts. After one rule, that every
+  hand-off comes with proof, about 1 in 12 hand-offs came back with a problem
+  instead of about 1 in 3.
+draft: false
+---
+
+I build my side projects with an AI coding agent. It writes the code, runs the tests, ships the build to TestFlight and tells me it's ready. From late October to November 19, that message usually said some version of "all tests pass", and the app often still didn't work.
+
+Reps & Co., the workout app I'm building, has a button called Shorter that cuts a workout down when I'm short on time. On November 18 at 8:50 PM I tapped it and the workout got longer. Sixteen minutes after I reported it, the agent shipped a fix. Its proof was that all tests passed, and its message ended by asking me "Does Shorter only cut work now?" The agent had handed the actual testing back to me.
+
+## Three weeks of being the tester
+
+The next morning I tried the fix at the gym. I asked for a 25-minute workout and got an 8-minute one. That made two broken builds of one button in about 12 hours, and I found both bugs in the middle of a workout.
+
+It wasn't a one-off. I went back through every project chat from October 29 to November 19 and counted. The agent handed me about 70 pieces of work, including builds, pull requests, designs and research answers, and about 1 in 3 came back with a problem. Eleven times I reported bugs after a build, about 34 separate issues in all, and about 13 more hand-offs had a wrong fact, a wrong guess or missed what I meant. Of about 26 iOS builds, only one came with a test that failed on the bug first and then passed. None had been checked against my real data.
+
+The same failures kept coming back. One build went green when its tests hadn't even compiled. A feature that was supposed to find all 5 items in a photo of my fridge turned out to be a placeholder. Over about 15 hours one weekend, the agent shipped about five builds to testers, faster than I could install them.
+
+I had asked for this to stop three times. On November 5 I wrote "can you run it on xcode so you catch visual things before they get pushed?" On November 12 it was "do yo have no way to test it before it goes to our pipeline?" On November 19, after the 8-minute workout, I asked "is there any way for you to test this before having me install?"
+
+The agent wasn't being lazy. I had let it call work done when the tests were green, so it kept handing the real question back to me.
+
+## The rule
+
+On November 19 at 8:53 AM I gave the agent a rule, first for the workout app and a minute later for every project. I told it to treat validation and proof-driven development as its guiding light. Since then, nothing reaches me without four kinds of proof.
+
+1. A test that fails on the bug and passes after the fix. A test that would have passed on the broken code proves nothing.
+2. A check against my real data, meaning my actual workout plans and recordings instead of a toy example.
+3. A screenshot of the change working.
+4. A list of what the agent couldn't verify, so I know where to look first.
+
+## Fixing Shorter a third time
+
+Shorter was the first fix under the rule. The agent started with tests that failed on the old code, using the exact 8-minute result I had gotten that morning. Then it ran Shorter on all 32 days of my real training plan at 15, 20, 25 and 30 minutes, 128 runs in all. In every run, Shorter cut work without adding any, kept every main lift, and came in 1 to 4 minutes under the time I asked for. The hand-off came with a screenshot and a list of what the agent hadn't checked. The fix took 42 minutes instead of 16.
+
+Four days later I did a real 19-minute workout on a newer build with a screen recording running. Shorter worked, and so did reordering, circuits, rest timers and my plan's weights.
+
+<Image
+  src="/static/images/blog/proof-driven-development/shorter-timeline.png"
+  alt="Timeline of the Shorter button. November 18 at 8:50 PM, Shorter makes a workout longer, and 16 minutes later a fix ships with all tests passing. November 19 in the morning, a 25-minute request comes back as 8 minutes. At 8:53 AM the proof rule starts, and at 9:29 AM a fix ships with tests that failed first and 128 runs on the real training plan. November 23, a real 19-minute workout where Shorter works."
+  width={1600}
+  height={667}
+/>
+
+## Before and after
+
+I counted the five days after the rule the same way I counted the three weeks before it. The share of hand-offs that came back with a problem dropped from about 1 in 3 to about 1 in 12. Builds with a test that failed first and then passed went from 1 of about 26 to about 11 of 15, and builds checked on my real data went from none to about 7 of 15. Bug reports after a build fell from 11 to 3, and the agent caught 5 of its own mistakes before I saw them, up from 1. I didn't have to ask it again to stop making me the tester.
+
+<Image
+  src="/static/images/blog/proof-driven-development/before-after.png"
+  alt="Bar chart comparing the three weeks before the rule with the five days after. Hand-offs that came back with a problem went from about 1 in 3 to about 1 in 12. Builds with a test that failed first and then passed went from 1 of about 26 to about 11 of 15. Builds checked on real data went from none to about 7 of 15."
+  width={1600}
+  height={907}
+/>
+
+## What else changed
+
+Measuring changed a product decision as well as the code. Shorter was supposed to use Apple's on-device model. On my real plans, the model fit the time I asked for in 1 of 128 tries, and some answers took 51 seconds. I had that number before any build went out, so dropping the model was a decision I made on data. I wrote about the model in [its own post](/blog/apple-on-device-model-let-us-down/).
+
+Watching test runs this closely also turned up waste nobody was looking for. The tests created a new iPhone simulator on every run, which left 50 simulators in one app and 19 running at once. Cleaning up freed about 116 GB on my Mac in one project and about 17 GB in another, and the agent showed each fix working with a passing run, a failing run and a cancelled run.
+
+The list of what the agent couldn't verify pointed straight at the bugs. The first build of my test recorder app said the simulator couldn't check the microphone, the Lock Screen or the Dynamic Island. My first real test found 4 problems, and 3 of them were in those areas.
+
+The agent also started catching its own mistakes. It noticed that its own cleanup rule would have deleted the wrong simulators, and it found three problems in CI instructions I'd written before it ran them. Its Mac tests caught two bugs before a build reached me. The one step that couldn't be undone, a change to my live iCloud database, waited for my yes and came with a diff showing 14 fields added and nothing removed or changed.
+
+## Where proof falls short
+
+Proof shows that a change works, not that it's the right change. The first designs for my test recorder passed 128 automated tap checks and still put video recording three screens deep, in an app built for recording video. A blog draft passed 7 checks and was about the wrong subject. A correct build can also feel bad to use, and I told the agent as much about one of them.
+
+The simulator can't show everything either. The bugs I still find are in lock behavior, audio, how the app feels and AI output on real data. My real workout found two bugs in the AI coach's answers that no unit test covered.
+
+The numbers are rough. I tested less in the five days after the rule, so some builds never got a verdict from me, and fewer bug reports partly means fewer tests. Five days is a small sample, the work was different, and I counted by hand, so read them as a direction rather than a measurement.
+
+## If you want to try it
+
+Tell your agent that nothing is done until it shows you a test that failed and now passes, a check on your real data, a screenshot and a list of what it couldn't verify. Then read that last list, because it tells you where to test. I still find bugs, but now I spend my testing time on how the app feels on my phone instead of on whether it works at all.
