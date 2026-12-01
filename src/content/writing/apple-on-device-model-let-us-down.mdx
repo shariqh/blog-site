@@ -46,20 +46,22 @@ hero:
 
 ## What Shorter has to do
 
-You pick how much time you have: 15, 20, 25 or 30 minutes. Shorter then trims that day's workout so it takes close to that long without going over. To get there, it can cut sets, reps, weight or rest time, or drop an exercise. It can't add an exercise that wasn't in the workout.
+You pick how much time you have, either 15, 20, 25 or 30 minutes. Shorter then trims that day's workout so it takes close to that long without going over. To get there, it can cut sets, reps, weight or rest time, or drop an exercise. It can't add an exercise that wasn't in the workout.
 
 ## What I tried
 
-Before I handed Shorter over to the model, I wanted to see how well it did. My own training plan has 32 workouts, so I asked the model to trim each one to each of the four times. That came to 128 tries. For each try I checked two things: whether the trimmed workout came out close to the time I asked for, and how long the model took to answer.
+Before I handed Shorter over to the model, I wanted to see how well it did. My own training plan has 32 workouts, so I asked the model to trim each one to each of the four times. That came to 128 tries. For each try I checked whether the trimmed workout came out close to the time I asked for, and how long the model took to answer.
 
 ## What happened
 
-Only 1 of the 128 trimmed workouts came out close to the time I asked for.
+Only 1 of the 128 trimmed workouts came out close to the time I asked for. That time, I asked for 20 minutes and got an 18-minute workout. About half the time, the workout came back as long as it was before. The rest of the time, the model cut it down to 7 to 9 minutes, whether I asked for 15 minutes or 30. Each answer took about 13 seconds, and the slowest took 51.
 
-- **Close to the time:** once. I asked for 20 minutes and got an 18-minute workout.
-- **Not shortened:** about half the time, the workout came back as long as it was before.
-- **Too short:** the rest of the time, it cut the workout down to 7 to 9 minutes, whether I asked for 15 minutes or 30.
-- **Waiting time:** each answer took about 13 seconds, and the slowest took 51.
+<Image
+  src="/static/images/blog/apple-on-device-model-let-us-down/shorter-results.png"
+  alt="Results of 128 tries at shortening a workout. One came out close to the time asked for, 18 minutes when 20 were asked. About half weren't shortened at all. The rest were cut to 7 to 9 minutes whatever time was asked. Each answer took about 13 seconds, and the slowest took 51."
+  width={1600}
+  height={800}
+/>
 
 Thirteen seconds is a long time to stand between sets waiting on your phone.
 
@@ -77,13 +79,21 @@ Count the waiting time as part of how good a feature is. A 13-second pause in th
 
 ## So is Apple's model worth your time?
 
-For some jobs, yes. Shorter wasn't the only place I tried it. Here's where I still use it: in Reps & Co., and in Matryoshka, another iPhone app we're building, for keeping track of where things are stored at home.
+For some features, yes. Shorter wasn't the only place I tried the model, and I still use it in two apps.
 
-- **Reps & Co.:** making a workout lighter or harder, swapping an exercise when you're missing equipment, and changing a workout based on a request you type in.
-- **Matryoshka:** naming a thing from what the camera sees and the words on its packaging, turning a spoken note like "I moved the tent and two coolers to the storage unit" into what moved and where, finding everything you own in a category like camping gear, and suggesting a room for things you haven't put away yet.
+In Reps & Co., it makes a workout lighter or harder, swaps an exercise when you're missing equipment, and changes a workout based on a request you type in.
 
-The features where the model stayed have something in common. It reads a few words and hands back a short answer in a fixed shape. In Matryoshka, the app then checks that answer: a search for camping gear can only list things you've added to the app, and it only suggests rooms you've set up. Shorter was different. Trimming a workout to 20 minutes means adding up sets and rest until they fit, and the model couldn't do that.
+In Matryoshka, another iPhone app we're building for keeping track of where things are stored at home, it does four things. It names a thing from what the camera sees and the words on its packaging. It turns a spoken note like "I moved the tent and two coolers to the storage unit" into what moved and where. It finds everything you own in a category like camping gear, and it suggests a room for things you haven't put away yet.
+
+Those features have something in common. In each one, the model reads a few words and hands back a short answer in a fixed shape. In Matryoshka, the app then checks that answer. A search for camping gear can only list things you've added to the app, and room suggestions only include rooms you've set up. Shorter was different. Trimming a workout to 20 minutes means adding up sets and rest until they fit, and the model couldn't do that.
+
+<Image
+  src="/static/images/blog/apple-on-device-model-let-us-down/where-it-fits.png"
+  alt="Where Apple's on-device model fits. Worth trying for features that take a few words and give a short answer, like making a workout lighter or harder, swapping an exercise for missing equipment, naming a thing from its packaging, turning a spoken note into what moved, or finding everything in a category, as long as the app checks the answer and has a fallback. Not worth it for anything that means doing math, like fitting a workout into 20 minutes."
+  width={1600}
+  height={853}
+/>
 
 Every one of these features also needs a backup plan. The model only runs on iPhones with Apple Intelligence turned on, so on any other phone, Matryoshka falls back to plain rules or skips the feature.
 
-I didn't test those features as thoroughly as Shorter, so treat this as my experience, not a measurement. My advice: don't build a feature that depends on the model doing math, like fitting a workout into a time limit. Do try it for jobs that turn a few words into a short answer in a fixed shape, check that answer, and keep a fallback. For those jobs it costs nothing, keeps your text on the phone and works without a connection.
+I didn't test those features as thoroughly as Shorter, so treat this as my experience, not a measurement. Don't build a feature that depends on the model doing math, like fitting a workout into a time limit. Do try it for features that turn a few words into a short answer in a fixed shape, as long as your app checks the answer and has a fallback. For those, the model is free to use, keeps your text on the phone and works without a connection.
