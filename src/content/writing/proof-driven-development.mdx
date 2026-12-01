@@ -23,7 +23,7 @@ Reps & Co., the workout app I'm building, has a button called Shorter that cuts 
 
 The next morning I tried the fix at the gym. I asked for a 25-minute workout and got an 8-minute one. That made two broken builds of one button in about 12 hours, and I found both bugs in the middle of a workout.
 
-It wasn't a one-off. I went back through every project chat from October 29 to November 19 and counted. The agent handed me about 70 pieces of work, including builds, pull requests, designs and research answers, and about 1 in 3 came back with a problem. Eleven times I reported bugs after a build, about 34 separate issues in all, and about 13 more hand-offs had a wrong fact, a wrong guess or missed what I meant. Of about 26 iOS builds, only one came with a test that failed on the bug first and then passed. None had been checked against my real data.
+It wasn't a one-off. I went back through every project chat from October 29 to November 19 and counted. The agent handed me about 70 pieces of work, including builds, pull requests, designs and research answers. About 1 in 3 came back with a problem. Eleven times I reported bugs after a build, about 34 separate issues in all. About 13 more hand-offs had a wrong fact, a wrong guess or missed what I meant. Of about 26 iOS builds, only one came with a test that failed on the bug first and then passed. None had been checked against my real data.
 
 The same failures kept coming back. One build went green when its tests hadn't even compiled. A feature that was supposed to find all 5 items in a photo of my fridge turned out to be a placeholder. Over about 15 hours one weekend, the agent shipped about five builds to testers, faster than I could install them.
 
@@ -36,7 +36,7 @@ The agent wasn't being lazy. I had let it call work done when the tests were gre
 On November 19 at 8:53 AM I gave the agent a rule, first for the workout app and a minute later for every project. I told it to treat validation and proof-driven development as its guiding light. Since then, nothing reaches me without four kinds of proof.
 
 1. A test that fails on the bug and passes after the fix. A test that would have passed on the broken code proves nothing.
-2. A check against my real data, meaning my actual workout plans and recordings instead of a toy example.
+2. A check against my real data: my actual workout plans and recordings instead of a toy example.
 3. A screenshot of the change working.
 4. A list of what the agent couldn't verify, so I know where to look first.
 
@@ -55,7 +55,9 @@ Four days later I did a real 19-minute workout on a newer build with a screen re
 
 ## Before and after
 
-I counted the five days after the rule the same way I counted the three weeks before it. The share of hand-offs that came back with a problem dropped from about 1 in 3 to about 1 in 12. Builds with a test that failed first and then passed went from 1 of about 26 to about 11 of 15, and builds checked on my real data went from none to about 7 of 15. Bug reports after a build fell from 11 to 3, and the agent caught 5 of its own mistakes before I saw them, up from 1. I didn't have to ask it again to stop making me the tester.
+I counted the five days after the rule the same way I counted the three weeks before it. The share of hand-offs that came back with a problem dropped from about 1 in 3 to about 1 in 12. Builds with a test that failed first and then passed went from 1 of about 26 to about 11 of 15. Builds checked on my real data went from none to about 7 of 15.
+
+Bug reports after a build fell from 11 to 3, and the agent caught 5 of its own mistakes before I saw them, up from 1. I didn't have to ask it again to stop making me the tester.
 
 <Image
   src="/static/images/blog/proof-driven-development/before-after.png"
@@ -66,13 +68,13 @@ I counted the five days after the rule the same way I counted the three weeks be
 
 ## What else changed
 
-Measuring changed a product decision as well as the code. Shorter was supposed to use Apple's on-device model. On my real plans, the model fit the time I asked for in 1 of 128 tries, and some answers took 51 seconds. I had that number before any build went out, so dropping the model was a decision I made on data. I wrote about the model in [its own post](/blog/apple-on-device-model-let-us-down/).
+Measuring changed a product decision as well as the code. Shorter was supposed to use Apple's on-device model. On my real plans, the model fit the time I asked for in 1 of 128 tries, and some answers took 51 seconds. I had those results before any build went out, so I based the decision to drop the model on data. I wrote about the model in [its own post](/blog/apple-on-device-model-let-us-down/).
 
-Watching test runs this closely also turned up waste nobody was looking for. The tests created a new iPhone simulator on every run, which left 50 simulators in one app and 19 running at once. Cleaning up freed about 116 GB on my Mac in one project and about 17 GB in another, and the agent showed each fix working with a passing run, a failing run and a cancelled run.
+Watching test runs this closely also turned up waste nobody was looking for. The tests created a new iPhone simulator on every run, which left 50 simulators in one app and 19 running at once. Cleaning up freed about 116 GB on my Mac in one project and about 17 GB in another. The agent showed each fix working with a passing run, a failing run and a cancelled run.
 
 The list of what the agent couldn't verify pointed straight at the bugs. The first build of my test recorder app said the simulator couldn't check the microphone, the Lock Screen or the Dynamic Island. My first real test found 4 problems, and 3 of them were in those areas.
 
-The agent also started catching its own mistakes. It noticed that its own cleanup rule would have deleted the wrong simulators, and it found three problems in CI instructions I'd written before it ran them. Its Mac tests caught two bugs before a build reached me. The one step that couldn't be undone, a change to my live iCloud database, waited for my yes and came with a diff showing 14 fields added and nothing removed or changed.
+The agent also started catching its own mistakes. It noticed that its cleanup rule would have deleted the wrong simulators, and it found three problems in CI instructions I'd written before it ran them. Its Mac tests caught two bugs before a build reached me. The one step that couldn't be undone, a change to my live iCloud database, waited for my yes and came with a diff showing 14 fields added and nothing removed or changed.
 
 ## Where proof falls short
 
@@ -80,7 +82,7 @@ Proof shows that a change works, not that it's the right change. The first desig
 
 The simulator can't show everything either. The bugs I still find are in lock behavior, audio, how the app feels and AI output on real data. My real workout found two bugs in the AI coach's answers that no unit test covered.
 
-The numbers are rough. I tested less in the five days after the rule, so some builds never got a verdict from me, and fewer bug reports partly means fewer tests. Five days is a small sample, the work was different, and I counted by hand, so read them as a direction rather than a measurement.
+The numbers are rough. I tested less in the five days after the rule, so some builds never got a verdict from me, and fewer bug reports partly means fewer tests. Five days is a small sample, the work was different, and I counted by hand. Read the numbers as a direction rather than a measurement.
 
 ## If you want to try it
 
