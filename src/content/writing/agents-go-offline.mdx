@@ -1,6 +1,6 @@
 ---
-title: 'Agent Inbox: your agents will go offline. Build for that.'
-date: '2026-12-01'
+title: "Your agents will go offline. Build for that."
+date: "2026-12-01"
 tags:
   - field-notes
   - ai-agents
@@ -8,8 +8,10 @@ tags:
   - build-in-public
   - software-design
 summary: >-
-  Every agent I run has gone offline for an ordinary reason, and accepting that
-  as normal rather than surprising is what shaped how Agent Inbox works.
+  Every agent I run has gone offline at some point, for ordinary reasons like a
+  spent budget or a restarted Mac. Here is what that looked like over a few
+  hundred calls, and how Agent Inbox shows it and lets me move an agent to
+  another model server without touching its code.
 draft: false
 hero:
   image: /static/images/blog/agents-go-offline/cover.png
@@ -40,36 +42,50 @@ hero:
   style: conceptual
 ---
 
-The `request-post` card in Agent Inbox showed "not a card: HTTP 502" while I was writing this. The service behind it had answered a bad gateway. Nothing on my side had changed. I was writing about why agents go offline, so the timing was at least honest.
+While I was writing this, the `request-post` card in Agent Inbox showed "not a card, HTTP 502". The service behind it had answered with a bad gateway, and nothing on my side had changed. Since this post is about agents going offline, the timing was at least honest.
 
-I run three small agents. `unslop` copy-edits public text. `unslop-code` strips the comments AI coding assistants leave in code. `request-post` files post drafts with my publishing service. All three have gone dark at some point, for ordinary reasons — budget, slow hardware, a signed-out credential, a restarted Mac. That is normal for services. Building for it is what shaped Agent Inbox's design.
+## Every agent I run has gone offline
 
-At the moment of writing, `unslop` is up. `unslop-code` reads "not running: starts on its first call." `request-post` reads "not a card: HTTP 502."
+I run three small agents. `unslop` copy-edits public text, `unslop-code` deletes the comments AI coding assistants leave in code, and `request-post` files post drafts with my publishing service. Each one has gone offline at some point for an ordinary reason, such as a spent budget, slow hardware, a signed-out credential or a restarted Mac. As I wrote this, `unslop` was up, `unslop-code` showed "not running, starts on its first call" and `request-post` showed the 502.
 
-`unslop` has run 200 times in the past eight days. 182 calls got a result. 102 left the text unchanged, 80 rewrote it. 12 were refused because the agent's own daily budget had run out. 3 were blocked before anything left the machine (the text looked like it might hold a secret). 2 failed because the model server was unreachable. 1 kept the original because the rewrite had changed a fact.
+`unslop` ran 200 times in the past eight days, and 182 of those calls got a result. In 102 of them the text needed no change, and in 80 the agent rewrote it. The other 18 calls show most of the ways an agent can fail to answer. Twelve were refused because the agent's own daily budget had run out. Three were stopped before anything left my machine, because the text looked like it might hold a secret. Two failed because the model server didn't answer, and one returned my original text because the rewrite had changed a fact.
 
-`unslop-code` has moved twice. It started on a local code model on a home server. Two of its first four runs timed out, and when I tested it properly, it left all 24 removable comments in place. I moved it to Claude Code on the Mac with the `sonnet` model, and it worked.
+<Image
+  src="/static/images/blog/agents-go-offline/unslop-runs.png"
+  alt="Bar chart of the unslop agent's last 200 runs over eight days. 182 got a result, of which 102 left the text as it was and 80 rewrote it. 12 were refused because the day's budget ran out. 3 were stopped by the privacy check because the text looked like a secret, and never left the machine. 2 failed because the model server was unreachable. 1 kept the original text because the rewrite changed a fact."
+  width={1600}
+  height={1636}
+/>
 
-Then I ran one made-up file with 13 removable comments through seven models, three runs each for the main ones. `gpt-6-luna` through GitHub Copilot removed 13 each time, in 19 to 35 seconds, for about 0.2 cents per run. Claude `sonnet` removed 12 each time and produced 4 questions it did not need to ask. A smaller model got 8 or 9. No model removed a useful comment across any of the 24 runs. This is a small test on a synthetic file, not a benchmark; it says nothing about which model is better in general. It was enough. `unslop-code` is moving to Copilot.
+`request-post` has run 61 times since November 10. Forty-seven calls finished without trouble, 13 were refused because of what the request itself asked for (8 for something not found and 5 as invalid), and 1 hit a daily budget limit. This week the drafting service behind it reached its usage limit, scheduled its own retry for seven hours later, and the drafts arrived overnight.
 
-The move is one new server entry and one changed line in the agent's settings. The agent's own code does not change. The chats that call it do not notice.
+The rest of the outages came from the machines. Two graphics cards on a home server are shared with image generation, so after a large image job no language model answers until the cards are free again. A model server was signed out once, and a Mac restart took everything down for a while. None of these needed a code fix. What they needed was a clear sign of what had happened and a quick way to recover.
 
-`request-post` has run 61 times since 10 November. 47 finished without trouble. 13 were refused on the request's own content (8 "not found," 5 "invalid"). 1 hit a daily budget limit. This week the drafting service behind it hit its usage limit, scheduled its own retry for seven hours later, and the drafts arrived overnight.
+## Moving an agent to a different model
 
-My agents have also gone offline for other reasons. Two graphics cards on a home server are shared with image generation, so after a large image job no language model answers until the cards are released; a model server that was signed out; a Mac restart.
+`unslop-code` has moved twice. It started on a local code model on a home server, where two of its first four runs timed out. When I tested it properly, it left all 24 removable comments in place. I moved it to Claude Code on my Mac with the `sonnet` model, and it started removing comments.
 
-None of those required a code fix, just a design that surfaces them clearly and makes recovery fast.
+Then I ran one made-up file with 13 removable comments through seven models, with three runs each for the main ones. `gpt-6-luna` through GitHub Copilot removed all 13 every time, in 19 to 35 seconds. Claude `sonnet` removed 12 every time and asked 4 questions it didn't need to ask, and a smaller model removed 8 or 9. No model removed a useful comment in any of the 24 runs. That is one small file and three runs, not a benchmark, and it says nothing about which model is better in general. It was enough to move `unslop-code` to Copilot.
 
-Agent Inbox represents each agent as a card. The card says what the agent does and where it runs, and shows a live state — up, not running, unreachable, or not a card. "Not a card" means the address did not answer with an agent card: a plain HTTP server, or an error such as that 502. A2A (the Agent2Agent open protocol) means an agent describes its capabilities at an address, so any client can send it a task without knowing what is behind it.
+<Image
+  src="/static/images/blog/agents-go-offline/unslop-code-moves.png"
+  alt="Diagram of where the unslop-code agent has run. First, a local code model on a home server, which timed out on 2 of its first 4 runs and left all 24 removable comments in a test. Then Claude Code on the Mac with sonnet, which worked and removed 12 of 13 comments in each of three runs on a test file. Then Copilot on the Mac, which removed all 13 in each of three runs on the same file, so the agent is moving there. The move to Copilot is one new server entry and one changed line in the agent's settings, with no code changes."
+  width={1600}
+  height={1760}
+/>
 
-Failures say their reason in words. An earlier version said "That did not work (failed)." for everything; that told me nothing. The current version says "The server did not answer," "The server refused the key," "Claude Code is not signed in, or could not start from the app," "Copilot was not found on this Mac, or could not start from the app." Each check runs through the common failure modes and names the one it hit.
+The move is one new server entry and one changed line in the agent's settings. The agent's code stays the same, and the sessions that call it don't notice.
 
-Every call logs its outcome, reason, model, time, and token counts, but never the text itself. The numbers above come from those records. The history is what tells me when an agent needs to move and what it has actually been doing.
+## How Agent Inbox shows an agent that's down
 
-The model server is separate from the agent. Any OpenAI-compatible endpoint works as a local server (home machines included). Claude Code on this Mac and Copilot on this Mac are the other two supported types (Copilot added in Agent Inbox 3.1.0 this week). An agent names a server and a model. Swap the server and nothing else changes. The agent, the calling sessions, the history all stay the same.
+Agent Inbox shows each agent as a card. A2A, the Agent2Agent protocol, has every agent describe itself in an agent card at a known address, so any client can send it a task without knowing what runs behind it. The Agent Inbox card says what the agent does and where it runs, and shows whether it is up, not running, unreachable or not a card. "Not a card" means the address answered with something other than an agent card, such as a plain web server or an error like that 502.
 
-Any session that can invoke a tool (Claude Code, Copilot CLI, something else) calls these agents by task description. Adding someone else's agent means entering its card's address.
+Failures name their reason. An earlier version said "That did not work (failed)." for every failure, which told me nothing. Now a failed check says which common cause it hit, with messages like "The server did not answer", "The server refused the key", "Claude Code is not signed in, or could not start from the app" and "Copilot was not found on this Mac, or could not start from the app".
 
-Redundancy today is manual. A second server is one command or a few clicks away, and the card tells me when I need one. What I want next is an agent that names a fallback server and switches automatically, without my noticing. That is not built yet. It is the next thing to build.
+Every call also records its outcome, the reason, the model, the time and the token counts, but never the text itself. The numbers in this post come from those records. That history tells me what an agent has been doing and when it needs to move.
 
-The source is at [github.com/shariqh/agent-inbox](https://github.com/shariqh/agent-inbox). The [model servers doc](https://github.com/shariqh/agent-inbox/blob/main/docs/model-servers.md) is the right place to start if you want to understand how the server separation works.
+The model server is separate from the agent, which is why a move is so small. A server can be any OpenAI-compatible endpoint, including one on a home machine, or Claude Code or Copilot on the same Mac. An agent names a server and a model, so I can swap the server and keep the agent, its history and every session that calls it.
+
+Any session that can call a tool, whether that's Claude Code, Copilot CLI or something else, calls these agents by describing the task. Adding someone else's agent means entering the address of its agent card.
+
+Moving an agent is still a manual step today. Adding a second server takes one command or a few clicks, and the card tells me when I need one. The next step is to let an agent name a fallback server and switch to it automatically when the first one stops answering, which Agent Inbox doesn't do yet. The source is at [github.com/shariqh/agent-inbox](https://github.com/shariqh/agent-inbox), and the [model servers doc](https://github.com/shariqh/agent-inbox/blob/main/docs/model-servers.md) explains how agents and servers are kept apart.
