@@ -41,7 +41,7 @@ hero:
   style: conceptual
 ---
 
-The first time `unslop-code` ran through Claude Code and produced clean output, I had not touched Claude Code's config. It did not know what `unslop-code` was. It did not know A2A existed. I had found the one place in my own code where a model call leaves, and replaced it with a shell command.
+The first time `unslop-code` ran through Claude Code and produced clean output, I had not touched Claude Code's config. It did not know what `unslop-code` was. It did not know A2A existed. I had found the one place in my own code where a model call leaves, and put a command there.
 
 `unslop-code` is one of my agents in [Agent Inbox](https://github.com/shariqh/agent-inbox), an open-source app for running and answering AI agents. It strips the filler comments AI coding assistants leave in code: `// This function handles X`, `// End of block`, the kind that make reviewed code look unreviewed. The agents speak A2A (the open Agent2Agent protocol: an agent describes itself on a card at a local address, and any client that can send it a task can reach it). The component that answers the agent's model calls is its model server. Claude Code and Copilot are chat programs; they do not speak A2A and they do not speak the OpenAI chat format. I did not need them to. There is a narrow seam in my own code where a model call goes out, and that is where I put the command.
 
@@ -96,11 +96,11 @@ The full switch-by-switch reference for both is [in the docs](https://github.com
 
 I then ran one made-up file with 13 removable comments through seven models. `gpt-6-luna` through Copilot removed 13 of 13 each time, in 19 to 35 seconds, for about 0.2 cents a run. Claude Code with `sonnet` removed 12 each time and asked four questions it did not need to. No model removed a useful comment across 24 runs. This is one small test on one file I constructed, not a benchmark.
 
-Switching `unslop-code` from Claude Code to Copilot is two lines:
+Switching `unslop-code` from Claude Code to Copilot is two lines (each is a dry run until `--apply`):
 
 ```
-meshctl server add pilot --copilot
-meshctl enable --unslop-code --server pilot --model <name>
+meshctl server add pilot --copilot --apply
+meshctl enable --unslop-code --server pilot --model <name> --apply
 ```
 
 ## Honest limits
