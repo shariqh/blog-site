@@ -8,8 +8,8 @@ tags:
   - open-source
 summary: >-
   I found the single place in my own code where a model call leaves and put a
-  shell command there instead, so Claude Code and Copilot can answer my A2A
-  agents' model calls on the plans I already pay for, without an API key.
+  command there instead, so Claude Code and Copilot can answer my A2A agents'
+  model calls with the sign-ins I already have and no API key.
 draft: false
 hero:
   image: /static/images/blog/claude-code-copilot-model-servers/cover.png
@@ -41,72 +41,109 @@ hero:
   style: conceptual
 ---
 
-The first time `unslop-code` ran through Claude Code and produced clean output, I had not touched Claude Code's config. It did not know what `unslop-code` was. It did not know A2A existed. I had found the one place in my own code where a model call leaves, and put a command there.
+Agent Inbox runs a few small A2A agents on my Mac. `unslop` copy-edits text before it goes public, and `unslop-code` removes the comments AI coding assistants leave in code. I wrote about [how their A2A server and client are built](/blog/a2a-from-scratch) and [why unslop exists](/blog/unslop-a2a-agent) in earlier posts. This one is about where their model calls go.
 
-`unslop-code` is one of my agents in [Agent Inbox](https://github.com/shariqh/agent-inbox), an open-source app for running and answering AI agents. It strips the filler comments AI coding assistants leave in code: `// This function handles X`, `// End of block`, the kind that make reviewed code look unreviewed. The agents speak A2A (the open Agent2Agent protocol: an agent describes itself on a card at a local address, and any client that can send it a task can reach it). The component that answers the agent's model calls is its model server. Claude Code and Copilot are chat programs; they do not speak A2A and they do not speak the OpenAI chat format. I did not need them to. There is a narrow seam in my own code where a model call goes out, and that is where I put the command.
+## Both agents only knew how to call an address
 
-## How the call travels
+Every model call the agents made was a POST to `/v1/chat/completions` on an OpenAI-compatible server, with a key read from a file, a command or an environment variable. `unslop-code` started on a local code model on a home server that way. Two of its first four runs timed out, and in a test file with 24 comments that should have gone, it removed none.
 
-Here is what happens when a chat sends `unslop-code` a task.
+The two programs I use most on this Mac didn't fit that interface. Claude Code and GitHub Copilot CLI are already installed and signed in, and neither gives me an address and a key to call. They are also agents rather than models. Each one can run shell commands, read and edit files, load my CLAUDE.md or AGENTS.md, start MCP servers and pick up my skills.
 
-1. The task arrives at the agent's A2A card as an A2A message.
-2. The agent runs a privacy screen first, which refuses text that looks like it holds a secret. Then it builds one model call: an OpenAI-style chat body with a model name, a system message (the agent's instructions), and a user message (the text to clean).
-3. Normally a function I call `Post` sends that body to `<server>/v1/chat/completions` and returns the reply. That function is the seam.
-4. For Claude Code and Copilot, I wrote two more `Post` functions with the same signature. Each reads only the model name, the first system message, and the first user message from the body. It ignores the URL, the headers, `max_tokens`, and sampling. Instead of an HTTP request, it runs a command and maps what comes back into the same reply shape: the answer and the token counts.
+That second part worried me more than the first. An editing agent takes text from whoever calls it, and some of that text will contain instructions. Passing it to a program that can run `bash` in my home folder would make every draft a possible command. My own instructions and hooks would also leak into what should be a plain edit, so the same input could come back differently depending on what I had configured that week. And the easy way to pass a system prompt, as a command-line argument, puts it where any other process on the Mac can read it.
 
-The agents did not change. The chats did not change.
+The first time `unslop-code` ran through Claude Code and returned clean code, I hadn't changed Claude Code's settings at all, and Claude Code had no idea what `unslop-code` or A2A was. All I had changed was the one place in my own code where a model call leaves.
 
-## The Claude Code command
+## Three kinds of server behind one call
 
-```
-claude -p --safe-mode --tools "" --system-prompt-file <file> --model <model> --no-session-persistence --output-format json
-```
+Agent Inbox keeps model servers in one file, `servers.json`, and each agent's profile names one of them. A server is either an address with a key source, or a kind with nothing else in it. This is the example from the [model servers doc](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/docs/model-servers.md#L15-L24).
 
-The agent's instructions go into a temporary file with permissions only the current user can read, deleted when the call ends. The text goes in on stdin. Neither is on the command line, since any process on the machine can read command-line arguments.
-
-`-p` prints one answer and exits. `--output-format json` makes it a single JSON object; I read the answer text and token counts from that.
-
-`--safe-mode` disables my `CLAUDE.md` files, skills, plugins, hooks, and MCP servers while keeping my sign-in. `--tools ""` gives the model no tools. `--no-session-persistence` leaves no session. The stricter isolation mode that strips everything couldn't use my plan's sign-in, so it was no use here.
-
-The process runs without a shell, in its own empty working directory, with only eight plain environment variables (`PATH`, `HOME`, `USER` and similar). No `ANTHROPIC_` variable reaches it. It runs on my Claude sign-in, or not at all.
-
-One call can take up to 120 seconds. A health check asks the program whether I am signed in without making a model call.
-
-## The Copilot command
-
-```
-copilot -s --model <model> --agent inbox --excluded-tools <every tool> --disable-builtin-mcps --no-custom-instructions --no-ask-user --no-auto-update --disable-client-telemetry --no-color --sync-session=off --dynamic-retrieval skills=off --log-dir <call>/logs --usage-output-file <call>/usage.json
+```json
+{
+  "schema": 1,
+  "servers": {
+    "box": {
+      "baseUrl": "https://models.example/llm",
+      "apiKey": { "file": "/Users/you/.keys/box" }
+    },
+    "cc": { "kind": "claude-code" },
+    "pilot": { "kind": "copilot" }
+  }
+}
 ```
 
-Copilot was harder for two reasons. It has no system-prompt-file switch, and its own system prompt cannot be replaced. So each call gets a private throwaway directory I point `COPILOT_HOME` at, and the agent's instructions go there as a custom agent's text at `agents/inbox.agent.md`, declared with no tools. They sit below Copilot's own rules. At most 30,000 characters fit.
+The agents' own code didn't change. Every model call already went through one function type, `Post`, which takes a URL, an OpenAI-style request body, headers and a time limit, and returns a status and a body. The HTTP client is one `Post`. [`claudePost`](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/packages/mesh/src/claude-post.ts) and [`copilotPost`](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/packages/mesh/src/copilot-post.ts) are two more. They read the model and the first system and user messages from the same request body, run their program, and return a reply shaped like an OpenAI chat completion. The code that reads replies and checks results is the same for all three kinds.
 
-Because `COPILOT_HOME` is that empty directory, none of my Copilot settings, instructions, agents, or MCP servers are read for the call. `--excluded-tools` names every tool Copilot has: shell, file editing, search, web fetch, sub-agents, memory. The model can only answer in text. `--disable-builtin-mcps`, `--no-custom-instructions`, `--sync-session=off`, and `--dynamic-retrieval skills=off` turn off the rest of its ambient context. `--no-ask-user` stops it prompting interactively.
+<Image
+  src="/static/images/blog/claude-code-copilot-model-servers/three-kinds.png"
+  alt="Diagram of one model call reaching three kinds of server. The unslop or unslop-code agent builds one OpenAI-style request. The agent's profile names one server, which is one of three kinds. A server at an address gets an HTTP POST to /v1/chat/completions, with a key from a file, a command or a variable, and the sampling settings and token limit are sent. Claude Code on this Mac runs claude -p once for each call, uses your Claude sign-in with no address or key, and takes haiku, sonnet or opus as the model. Copilot on this Mac runs copilot -s once for each call, uses your Copilot sign-in with no address or key, and takes a model name Copilot shows you. Every answer comes back as an OpenAI-style reply, and then the agent's checks run."
+  width={1600}
+  height={2108}
+/>
 
-The answer is what it prints. The token counts come from the usage file. The process gets the same eight plain environment variables plus one that stops Copilot from running my login shell to load my profile (which can hold tokens and slows every call). No GitHub token variable reaches it. It uses the `copilot login` stored sign-in, or it fails.
+A Claude Code or Copilot server still gets a URL, a placeholder on port 9 of `127.0.0.1` that nothing ever contacts, so the agents' address check works as before. Both ignore the token limit and the sampling settings, which neither program takes.
 
-Copilot cannot report whether it is signed in without making a model call, so the health check only finds the binary and reads its version. The sign-in is confirmed on the first real call.
+## What a Claude Code call runs
 
-The model name is what Copilot shows under `/model`. Each call bills to my Copilot plan.
+For a Claude Code server, each model call runs `claude` once, without a shell, in an empty folder that belongs to the agent. These are the [arguments it passes](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/packages/mesh/src/claude-post.ts#L119).
 
-The full switch-by-switch reference for both is [in the docs](https://github.com/shariqh/agent-inbox/blob/main/docs/model-servers.md).
-
-## One file, seven models
-
-`unslop-code` started on a local code model on my home server. Two of four runs timed out. In a trial against 24 comments that should have been removed, it removed none. I moved it to Claude Code with `sonnet`. It worked.
-
-I then ran one made-up file with 13 removable comments through seven models. `gpt-6-luna` through Copilot removed 13 of 13 each time, in 19 to 35 seconds, for about 0.2 cents a run. Claude Code with `sonnet` removed 12 each time and asked four questions it did not need to. No model removed a useful comment across 24 runs. This is one small test on one file I constructed, not a benchmark.
-
-Switching `unslop-code` from Claude Code to Copilot is two lines (each is a dry run until `--apply`):
-
+```ts
+const argv = [
+  "-p",
+  "--safe-mode",
+  "--tools",
+  "",
+  "--system-prompt-file",
+  promptFile,
+  "--model",
+  asked.model,
+  "--no-session-persistence",
+  "--output-format",
+  "json",
+];
 ```
-meshctl server add pilot --copilot --apply
-meshctl enable --unslop-code --server pilot --model <name> --apply
+
+`-p` prints one answer and exits, and `--output-format json` turns that answer into one JSON object with the text and the token counts. `--safe-mode` switches off my CLAUDE.md files, skills, plugins, hooks and MCP servers while keeping the sign-in. `--tools ""` gives the model no tools, and `--no-session-persistence` keeps no session afterwards. The agent's instructions go into a new file with mode 0600 that is deleted when the call ends, and the text to edit goes in on standard input, so neither appears in the process list.
+
+The program gets eight environment variables (`PATH`, `HOME`, `USER`, `LOGNAME`, `SHELL`, `TMPDIR`, `LANG` and `LC_ALL`) and nothing else. No `ANTHROPIC_*` variable gets through, so the call runs on the account `claude` is signed in with or it fails. A call is killed after 120 seconds. When the JSON says the program hit an error, the agent never reads it as an answer, and a usage limit fails the task. The model has to be `haiku`, `sonnet` or `opus`, and no other name reaches `--model`.
+
+<Image
+  src="/static/images/blog/claude-code-copilot-model-servers/claude-call.png"
+  alt="Diagram of the seven steps of one call on a Claude Code server. Step 1, the agent's own privacy screen, so text that looks like a secret never leaves the Mac. Step 2, the instructions go into a private file with mode 0600 that is deleted when the call ends. Step 3, claude -p starts in an empty folder with no shell, no tools, and no CLAUDE.md, hooks or MCP servers. Step 4, the text goes in on standard input, and the program is killed after 120 seconds. Step 5, one JSON object comes back, and an error in it is never read as an answer. Step 6, it becomes an OpenAI-style reply with the answer, token counts and timings. Step 7, the agent's own step again, unslop's fact check, where a changed fact gets one retry and then the original text is returned."
+  width={1600}
+  height={2165}
+/>
+
+Setting it up takes two commands. Each one only shows what it would change until I add `--apply`.
+
+```sh
+meshctl server add cc --claude-code --apply
+meshctl enable --unslop-code --server cc --apply
 ```
 
-## Honest limits
+`meshctl server check cc` makes no model call. It asks `claude auth status` whether I'm signed in and reports the three models. When something is wrong, the app's Model servers section says which of three things it is.
 
-This is my wrapper around two CLI tools, not an integration either company offers. A release of either can change a switch and break it. That is why every switch is covered by a test.
+- `Claude Code was not found on this Mac.`
+- `Claude Code is not signed in, or could not start from the app. Run claude in a terminal and sign in.`
+- `Claude Code did not answer in time.`
 
-Each call starts a whole program. That takes seconds, not milliseconds. For copy-editing a file, fine. For anything conversational or latency-sensitive, it is the wrong tool.
+## What a Copilot call does differently
 
-The text does leave the machine: to Anthropic for Claude Code, to GitHub and the model's provider for Copilot. The privacy screen runs first for that reason.
+GitHub Copilot CLI needed more work, because it has fewer switches for running as a bare model. [Its call](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/packages/mesh/src/copilot-post.ts#L162-L167) runs `copilot -s` with the model name and a long list of flags that turn things off.
+
+Copilot's own system prompt can't be replaced, so the agent's instructions become a custom agent instead. Each call gets a new private folder, and its `COPILOT_HOME` points into that folder, so none of my Copilot settings, instructions, custom agents or MCP servers are read. The instructions go into `agents/inbox.agent.md` there with `tools: []`, and the call names it with `--agent inbox`. Copilot allows at most 30,000 characters in that file, and a longer system message fails before anything runs.
+
+There is no single switch that removes every tool, so `--excluded-tools` names all 21 of them. `--disable-builtin-mcps` turns off the built-in GitHub MCP servers, `--no-custom-instructions` skips the AGENTS.md family, `--sync-session=off` keeps the session out of my GitHub account's history, and `--dynamic-retrieval skills=off` stops Copilot from offering the model my own skills. The environment is the same eight variables plus `COPILOT_HOME` and `COPILOT_DISABLE_LOGIN_SHELL_ENV=1`. The second one stops Copilot from running my login shell to read what my profile exports, since that can include tokens.
+
+The answer is whatever the program prints, minus one trailing newline, and the token counts come from the file `--usage-output-file` writes. The npm-installed `copilot` is a small loader that starts the real program, so each call runs in its own process group and the 120-second limit kills both.
+
+Two things are weaker than with Claude Code. Copilot can't report whether it is signed in without making a model call, so `server check` only runs `copilot --version` and says the sign-in is not checked. It also has no fixed model list, so I type the name Copilot shows under `/model`, and a name starting with `-` is refused because it would read as a switch. A refused model, a missing sign-in and a used-up plan all show up as `backend-request`, and the agent never passes on Copilot's own error text. A Copilot server also takes one call at a time.
+
+## What stays the same on every server
+
+The agent's checks don't move. The privacy screen runs before any server sees the text, and only what passes it goes to Anthropic or GitHub Copilot. After the reply, unslop's fact check compares the rewrite with the original, retries once if a fact changed and there's time, and otherwise returns the original.
+
+Moving `unslop-code` from Claude Code to Copilot is the same two commands with `--copilot` and the model name Copilot shows. Copilot is the newest of the three kinds, and a `meshctl` or app build from before it refuses the whole servers file once it holds a Copilot server, so update both, and the source checkout the agents run from, before adding one.
+
+This is my own wrapper around two command-line programs, not an integration Anthropic or GitHub offers, and a new release of either can rename a switch and break a call. Each call also starts a whole program, so an answer takes seconds. That's fine for cleaning up a draft or a file, and the wrong choice for anything conversational.
+
+If you want a coding CLI to stand in for a model API, run it as a subprocess you don't trust. Give it no shell, no tools, none of your settings and a short list of environment variables, put the prompt in a private file or on standard input, and set a hard time limit. Then turn its output into the same reply your HTTP client returns, so nothing else in the agent has to change. The [model servers doc](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/docs/model-servers.md) has every command and error message.
