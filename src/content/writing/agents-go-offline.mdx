@@ -42,13 +42,13 @@ hero:
   style: conceptual
 ---
 
-While I was writing this, the `request-post` card in Agent Inbox showed "not a card, HTTP 502". The service behind it had answered with a bad gateway, and nothing on my side had changed. Since this post is about agents going offline, the timing was at least honest.
+While I was writing this, the `request-post` card in Agent Inbox showed "not a card, HTTP 502". The service behind it had returned a bad gateway error, and nothing on my side had changed. Since this post is about agents going offline, the timing was at least honest.
 
 ## Every agent I run has gone offline
 
-I run three small agents. `unslop` copy-edits public text, `unslop-code` deletes the comments AI coding assistants leave in code, and `request-post` files post drafts with my publishing service. Each one has gone offline at some point for an ordinary reason, such as a spent budget, slow hardware, a signed-out credential or a restarted Mac. As I wrote this, `unslop` was up, `unslop-code` showed "not running, starts on its first call" and `request-post` showed the 502.
+I run three small agents. `unslop` copy-edits public text, `unslop-code` deletes the comments AI coding assistants leave in code, and `request-post` files post drafts with my publishing service. Each has gone offline for an ordinary reason, such as a spent budget, slow hardware, a signed-out credential or a restarted Mac. As I wrote this, `unslop` was up, `unslop-code` showed "not running, starts on its first call" and `request-post` showed the 502.
 
-`unslop` ran 200 times in the past eight days, and 182 of those calls got a result. In 102 of them the text needed no change, and in 80 the agent rewrote it. The other 18 calls show most of the ways an agent can fail to answer. Twelve were refused because the agent's own daily budget had run out. Three were stopped before anything left my machine, because the text looked like it might hold a secret. Two failed because the model server didn't answer, and one returned my original text because the rewrite had changed a fact.
+`unslop` ran 200 times in the past eight days, and 182 of those calls got a result. In 102 of them the text needed no change, and in 80 the agent rewrote it. The other 18 calls show most of the ways an agent can fail to answer. Twelve were refused because the agent's own daily budget had run out. Three were stopped before anything left my machine because the text looked like it might hold a secret. Two failed because the model server didn't answer, and one returned my original text because the rewrite had changed a fact.
 
 <Image
   src="/static/images/blog/agents-go-offline/unslop-runs.png"
@@ -59,7 +59,7 @@ I run three small agents. `unslop` copy-edits public text, `unslop-code` deletes
 
 `request-post` has run 61 times since November 10. Forty-seven calls finished without trouble, 13 were refused because of what the request itself asked for (8 for something not found and 5 as invalid), and 1 hit a daily budget limit. This week the drafting service behind it reached its usage limit, scheduled its own retry for seven hours later, and the drafts arrived overnight.
 
-The rest of the outages came from the machines. Two graphics cards on a home server are shared with image generation, so after a large image job no language model answers until the cards are free again. A model server was signed out once, and a Mac restart took everything down for a while. None of these needed a code fix. What they needed was a clear sign of what had happened and a quick way to recover.
+The rest of the outages came from the machines. Two graphics cards on a home server are shared with image generation, so after a large image job no language model answers until the cards are free again. A model server was signed out once, and a Mac restart took everything down for a while. None of these needed a code fix. They needed a clear sign of what had happened and a quick way to recover.
 
 ## Moving an agent to a different model
 
@@ -74,13 +74,13 @@ Then I ran one made-up file with 13 removable comments through seven models, wit
   height={1760}
 />
 
-The move is one new server entry and one changed line in the agent's settings. The agent's code stays the same, and the sessions that call it don't notice.
+The move takes one new server entry and one changed line in the agent's settings. The agent's code stays the same, and the sessions that call it don't notice.
 
 ## How Agent Inbox shows an agent that's down
 
-Agent Inbox shows each agent as a card. A2A, the Agent2Agent protocol, has every agent describe itself in an agent card at a known address, so any client can send it a task without knowing what runs behind it. The Agent Inbox card says what the agent does and where it runs, and shows whether it is up, not running, unreachable or not a card. "Not a card" means the address answered with something other than an agent card, such as a plain web server or an error like that 502.
+Agent Inbox shows each agent as a card. A2A, the Agent2Agent protocol, has every agent describe itself in an agent card at a known address, so any client can send it a task without knowing what runs behind it. The Agent Inbox card says what the agent does, where it runs and whether it is up, not running, unreachable or not a card. "Not a card" means the address answered with something other than an agent card, such as a plain web server or an error like that 502.
 
-Failures name their reason. An earlier version said "That did not work (failed)." for every failure, which told me nothing. Now a failed check says which common cause it hit, with messages like "The server did not answer", "The server refused the key", "Claude Code is not signed in, or could not start from the app" and "Copilot was not found on this Mac, or could not start from the app".
+An earlier version said "That did not work (failed)." for every failure, which told me nothing. Now a failed check says which common cause it hit, with messages like "The server did not answer", "The server refused the key", "Claude Code is not signed in, or could not start from the app" and "Copilot was not found on this Mac, or could not start from the app".
 
 Every call also records its outcome, the reason, the model, the time and the token counts, but never the text itself. The numbers in this post come from those records. That history tells me what an agent has been doing and when it needs to move.
 
@@ -88,4 +88,4 @@ The model server is separate from the agent, which is why a move is so small. A 
 
 Any session that can call a tool, whether that's Claude Code, Copilot CLI or something else, calls these agents by describing the task. Adding someone else's agent means entering the address of its agent card.
 
-Moving an agent is still a manual step today. Adding a second server takes one command or a few clicks, and the card tells me when I need one. The next step is to let an agent name a fallback server and switch to it automatically when the first one stops answering, which Agent Inbox doesn't do yet. The source is at [github.com/shariqh/agent-inbox](https://github.com/shariqh/agent-inbox), and the [model servers doc](https://github.com/shariqh/agent-inbox/blob/main/docs/model-servers.md) explains how agents and servers are kept apart.
+Moving an agent is still manual. Adding a second server takes one command or a few clicks, and the card tells me when I need one. The next step is to let an agent name a fallback server and switch to it automatically when the first one stops answering, which Agent Inbox doesn't do yet. The source is at [github.com/shariqh/agent-inbox](https://github.com/shariqh/agent-inbox), and the [model servers doc](https://github.com/shariqh/agent-inbox/blob/main/docs/model-servers.md) explains how agents and servers are kept apart.
