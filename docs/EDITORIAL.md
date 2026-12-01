@@ -77,6 +77,10 @@ A post is about its subject, not about how it was made. A post reflecting on App
 
 Long is fine. Cut only padding: sentences that say nothing new or repeat the one before.
 
+### At least two visuals
+
+Every post gets at least two visuals in the body, not counting the cover. A real screenshot of the thing the post is about is best. A clean diagram works when there's nothing to screenshot, for example a diagram of a rule or a flow the post explains. Use only screenshots of real software or real data you can show, and give each image alt text that says what it shows.
+
 ---
 
 ## Plain English
@@ -214,6 +218,7 @@ Before a post lands on master (`draft: false`), run through:
 - [ ] **AI-tell sweep:** Vale clean on warnings + suggestions for the post file. (Errors block merge.)
 - [ ] **Length matches bucket** (see Length section above).
 - [ ] **Frontmatter complete:** title / date / summary / tags. Hero optional. Canonical if syndicated.
+- [ ] **Visuals:** at least two images in the body (screenshots or diagrams), each with alt text that says what it shows.
 - [ ] **Cover image** is on-brand and topic-relevant — AI covers are curated, not auto-trusted.
 - [ ] **Read it aloud** or have someone else read it. If you stumble, the sentence is wrong.
 - [ ] **Vercel/Cloudflare preview reviewed.** Spot-check on mobile.

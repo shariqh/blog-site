@@ -163,3 +163,27 @@ export function checkPlainEnglish(
   }
   return findings.sort((a, b) => a.line - b.line || a.column - b.column);
 }
+
+// A post needs at least two visuals in its body (docs/EDITORIAL.md §At least
+// two visuals): an <Image>/<img> tag or a Markdown image. The cover in the
+// frontmatter and images inside code samples don't count. A warning, not an
+// error, so touching an older post doesn't fail CI.
+export function checkVisuals(source: string): Finding[] {
+  const blank = (s: string) => s.replace(/[^\n]/g, " ");
+  let body = source.replace(/^---\n[\s\S]*?\n---\n/, blank);
+  body = body.replace(/^(```|~~~)[^\n]*\n[\s\S]*?^\1[^\n]*$/gm, blank);
+  const count = (body.match(/<(?:Image|img)\b|!\[[^\]\n]*\]\(/g) ?? []).length;
+  if (count >= 2) return [];
+  return [
+    {
+      rule: "two-visuals",
+      level: "warning",
+      line: 1,
+      column: 1,
+      match: `${count} image${count === 1 ? "" : "s"}`,
+      why: "Every post gets at least two visuals in the body, not counting the cover.",
+      instead:
+        "Add a real screenshot of what the post is about, or a clean diagram of the rule or flow it explains.",
+    },
+  ];
+}

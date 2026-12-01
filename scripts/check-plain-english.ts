@@ -8,7 +8,11 @@
 
 import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
-import { checkPlainEnglish, type Finding } from "../src/lib/plain-english";
+import {
+  checkPlainEnglish,
+  checkVisuals,
+  type Finding,
+} from "../src/lib/plain-english";
 
 const POSTS = "src/content/writing";
 
@@ -43,7 +47,8 @@ function main(argv: string[]): number {
   let errors = 0;
   let warnings = 0;
   for (const file of targets) {
-    for (const f of checkPlainEnglish(readFileSync(file, "utf8"))) {
+    const source = readFileSync(file, "utf8");
+    for (const f of [...checkPlainEnglish(source), ...checkVisuals(source)]) {
       console.log(formatFinding(file, f, annotate));
       if (f.level === "error") errors++;
       else warnings++;

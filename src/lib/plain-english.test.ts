@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { checkPlainEnglish, proseOnly } from "./plain-english";
+import { checkPlainEnglish, checkVisuals, proseOnly } from "./plain-english";
 
 const errors = (text: string) =>
   checkPlainEnglish(text).filter((f) => f.level === "error");
@@ -122,5 +122,44 @@ describe("checkPlainEnglish", () => {
     const source = "---\ntitle: x\n---\n`code` then the edges.";
     expect(proseOnly(source).split("\n")).toHaveLength(4);
     expect(checkPlainEnglish(source)[0]).toMatchObject({ line: 4, column: 13 });
+  });
+});
+
+describe("checkVisuals", () => {
+  const post = (body: string) => `---\ntitle: x\n---\n\n${body}\n`;
+
+  it("warns when a post has fewer than two images in its body", () => {
+    const one = post(
+      'Some text.\n\n<Image src="/a.png" alt="A screenshot" />\n\nMore text.',
+    );
+    expect(checkVisuals(one)).toEqual([
+      expect.objectContaining({
+        rule: "two-visuals",
+        level: "warning",
+        line: 1,
+      }),
+    ]);
+    expect(checkVisuals(post("No images at all."))).toHaveLength(1);
+  });
+
+  it("passes with two images, in MDX or Markdown form", () => {
+    const two = post(
+      '<Image src="/a.png" alt="A diagram" />\n\nText.\n\n![A screenshot](/b.png)',
+    );
+    expect(checkVisuals(two)).toEqual([]);
+  });
+
+  it("doesn't count the cover or images inside code", () => {
+    const source = [
+      "---",
+      "hero:",
+      "  image: /cover.png",
+      "---",
+      '<Image src="/a.png" alt="One" />',
+      "```mdx",
+      '<Image src="/b.png" alt="In a code sample" />',
+      "```",
+    ].join("\n");
+    expect(checkVisuals(source)).toHaveLength(1);
   });
 });
