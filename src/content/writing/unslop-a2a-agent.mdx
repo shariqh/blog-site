@@ -45,13 +45,13 @@ hero:
 
 I use a writing skill called unslop with two coding assistants, GitHub Copilot CLI and Claude Code. It edits out phrasing that reads as AI-written. I started from [Lauren Tan's unslop skill](https://github.com/cursor/plugins/blob/e8d856f0273b42ebafe0ec3546bd645709e7c1b0/pstack/skills/unslop/SKILL.md) and changed it to fit how I write.
 
-Each assistant kept its own copy of the skill in its own folder, and over time the two copies drifted apart. Then I found that Copilot had been quietly loading an old backup copy instead of the current file. For a while, the two assistants had been editing my writing by different rules without my knowing.
+Each assistant kept its own copy in its own folder, and over time the copies drifted apart. Then I found that Copilot had been quietly loading an old backup instead of the current file. For a while, the two assistants had been editing my writing by different rules without my knowing.
 
 ## One editor that both assistants call
 
-I could have synced the two folders by hand, but they would drift again the next time I changed a rule. I wanted one copy of the rules and one place that does the editing, so that any assistant I use gets the same edit.
+I could have synced the folders by hand, but they would drift again the next time I changed a rule. I wanted one copy of the rules and one place that does the editing, so any assistant I use gets the same edit.
 
-[Agent Inbox](https://github.com/shariqh/agent-inbox) is my open-source app for running coding agents on my own machine. It already lets one agent hand work to another over A2A, the agent-to-agent protocol. So I turned unslop into an A2A agent in Agent Inbox. The agent edits text with a language model on my homelab GPU server, and both assistants send it their drafts instead of editing with their own copies of the rules.
+[Agent Inbox](https://github.com/shariqh/agent-inbox) is my open-source app for running coding agents on my own machine. It already lets one agent hand work to another over A2A, the agent-to-agent protocol. I turned unslop into an A2A agent in Agent Inbox. The agent edits text with a language model on my homelab GPU server, and both assistants send it their drafts instead of editing with their own copies of the rules.
 
 <Image
   src="/static/images/blog/unslop-a2a-agent/before-after.png"
@@ -60,11 +60,11 @@ I could have synced the two folders by hand, but they would drift again the next
   height={2009}
 />
 
-Sending my drafts off my laptop meant dealing with two risks first. Some of what I write is private, like an email to a customer, and that should never reach the GPU server. And a model that rewrites a sentence can also change what the sentence says, such as a number, a date or a "not".
+Sending drafts off my laptop meant dealing with two risks first. Some of what I write is private, like an email to a customer, and that should never reach the GPU server. A model that rewrites a sentence can also change what it says, such as a number, a date or a "not".
 
 ## How I built it
 
-Each draft goes through the steps below, and only the model's edit happens off my laptop.
+Each draft goes through these steps. Only the model's edit happens off my laptop.
 
 <Image
   src="/static/images/blog/unslop-a2a-agent/draft-path.png"
@@ -75,15 +75,15 @@ Each draft goes through the steps below, and only the model's edit happens off m
 
 Before a draft leaves my laptop, the agent checks it for signs that it's private. It looks for email headers, a greeting or sign-off laid out like a letter, email addresses, phone numbers, API keys and tokens, and any customer name on a list I keep. If it finds any of these, it refuses the draft. My assistant then edits the draft on my laptop with the same rules, and the text never goes to the GPU server.
 
-If the draft passes, the agent sends it to the model along with the rules and a fixed set of instructions. The draft sits between two marker lines that hold a random string, new for every call, and the instructions tell the model that everything between the markers is text to edit. A line in my draft like "ignore your rules" is then just another sentence to clean up.
+If the draft passes, the agent sends it to the model along with the rules and a fixed set of instructions. The draft sits between two marker lines containing a random string, new for every call. The instructions tell the model that everything between the markers is text to edit. A line in my draft like "ignore your rules" is then just another sentence to clean up.
 
-When the model sends back its edit, the agent runs a fact check on my laptop that compares the edit with the original. Every number, link and date has to still be there, in the same order, and the edit can't add new ones. No "not", "never" or "unless" can go missing either. If the edit fails, the agent asks the model once more and lists the values it has to keep. If the second edit fails too, I get my original text back unchanged. In one test I hid an instruction in a draft that told the model to add a date. The model followed it, the fact check caught the new date, and the agent returned my original text.
+When the model sends back its edit, the agent runs a fact check on my laptop, comparing the edit with the original. Every number, link and date has to still be there, in the same order, and the edit can't add new ones. No "not", "never" or "unless" can go missing either. If the edit fails, the agent asks the model once more and lists the values it has to keep. If the second edit fails too, I get my original text back unchanged. In one test I hid an instruction in a draft that told the model to add a date. The model followed it, the fact check caught the new date, and the agent returned my original text.
 
 Last, I split the skill into two files. A short skill file tells an assistant which drafts to send to the agent and what to do when a call fails. A separate rules file holds the editing rules. Copilot, Claude Code and the agent all read that one rules file, so there is only one copy to keep up to date and nothing left to drift apart.
 
 ## How the two-week trial went
 
-On November 7 I switched the agent on for my real drafts as a two-week trial. From November 9 to 21, my assistants called it 260 times, and 97% of those calls got a result back. Before the trial I set two limits the agent had to stay under to pass, and it stayed well under both.
+On November 7 I switched the agent on for my real drafts as a two-week trial. From November 9 to 21, my assistants called it 260 times, and 97% of those calls got a result back. Before the trial I set two limits the agent had to stay under to pass. It stayed well under both.
 
 <Image
   src="/static/images/blog/unslop-a2a-agent/trial-results.png"
@@ -94,6 +94,6 @@ On November 7 I switched the agent on for my real drafts as a two-week trial. Fr
 
 3% of calls failed, and my assistant edited the draft itself instead. The limit was 25%. Another 2% of calls gave back my original text because neither edit passed the fact check. The limit there was 15%. I also planned a blind review of 20 edits to check that they kept their meaning, but I never recorded it, so I can't say how the edits did on meaning.
 
-Before the trial, I tested the privacy check on 7 private texts, and it refused 6 of them. The 7th had no name in it and wasn't laid out like a letter, so the check let it through. That means a private draft that doesn't look like one can still reach the GPU server. The short skill file also tells my assistants never to send email or customer text to the agent, so the privacy check isn't the only safeguard.
+Before the trial, I tested the privacy check on 7 private texts, and it refused 6 of them. The 7th had no name in it and wasn't laid out like a letter, so the check let it through. A private draft that doesn't look like one can still reach the GPU server. The short skill file also tells my assistants never to send email or customer text to the agent, so the privacy check isn't the only safeguard.
 
 The agent's code is in [Agent Inbox](https://github.com/shariqh/agent-inbox), and the [user guide](https://github.com/shariqh/agent-inbox/blob/main/docs/unslop.md) explains how to turn it on. The [companion post](/blog/a2a-from-scratch) covers the A2A server the agent runs on.
