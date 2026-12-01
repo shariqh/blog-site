@@ -74,3 +74,16 @@ Test the model on the real task before you trust it. Running every workout in th
 Have a simple version you can predict. The rule does the same thing every time, and when a feature has a hard limit, like Shorter's time limit, that matters more than anything clever.
 
 Count the waiting time as part of how good a feature is. A 13-second pause in the middle of a workout is something the person lifting actually feels.
+
+## So is Apple's model worth your time?
+
+For some jobs, yes. Shorter wasn't the only place I tried it. Here's where I still use it: in Reps & Co., and in Matryoshka, another iPhone app we're building, for keeping track of where things are stored at home.
+
+- **Reps & Co.:** making a workout lighter or harder, swapping an exercise when you're missing equipment, and changing a workout based on a request you type in.
+- **Matryoshka:** naming a thing from what the camera sees and the words on its packaging, turning a spoken note like "I moved the tent and two coolers to the storage unit" into what moved and where, finding everything you own in a category like camping gear, and suggesting a room for things you haven't put away yet.
+
+The features where the model stayed have something in common. It reads a few words and hands back a short answer in a fixed shape. In Matryoshka, the app then checks that answer: a search for camping gear can only list things you've added to the app, and it only suggests rooms you've set up. Shorter was different. Trimming a workout to 20 minutes means adding up sets and rest until they fit, and the model couldn't do that.
+
+Every one of these features also needs a backup plan. The model only runs on iPhones with Apple Intelligence turned on, so on any other phone, Matryoshka falls back to plain rules or skips the feature.
+
+I didn't test those features as thoroughly as Shorter, so treat this as my experience, not a measurement. My advice: don't build a feature that depends on the model doing math, like fitting a workout into a time limit. Do try it for jobs that turn a few words into a short answer in a fixed shape, check that answer, and keep a fallback. For those jobs it costs nothing, keeps your text on the phone and works without a connection.
