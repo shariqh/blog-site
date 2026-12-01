@@ -1,22 +1,21 @@
 ---
-title: My sign-up form was subscription bombed. 25 minutes to fix.
+title: The week a bot found my sign-up form
 date: '2026-12-01'
 tags:
   - field-notes
+  - oris
   - subscription-bombing
   - email
-  - indie-dev
   - ai-agents
 summary: >-
-  A bot used my newsletter form for subscription bombing over three days,
-  spamming strangers. The fix took 25 minutes. The real mistake was choosing to
-  wait.
+  The week after Oris Pro went on sale, a script used my sign-up form to email
+  76 strangers. I let it run for a night. Here is what that cost, and how the
+  fix shipped on Thanksgiving morning from bad Wi-Fi.
 draft: false
 hero:
   image: /static/images/blog/subscription-bombing-newsletter-form/cover.png
   alt: >-
-    Cover illustration for "My sign-up form was subscription bombed. 25 minutes
-    to fix.".
+    Cover illustration for "The week a bot found my sign-up form".
   prompt: >-
     Style: rich conceptual editorial illustration, like a Wired or New Yorker
     feature spread, with one clear central metaphor. Painterly flat shading,
@@ -42,70 +41,84 @@ hero:
   style: conceptual
 ---
 
-Wednesday evening I was making dinner when my phone started pinging. Eight "New signup" notices in 55 minutes. That is unusual for a waitlist the size of mine, so I texted my Claude agent — "i got like 8 emails for new sign ups today... are they legit? email addresses are kinda random".
+Oris went on sale on November 17. It is the Mac app I have been building this year: it records a meeting, transcribes and summarises it on the Mac, and never sends the audio anywhere. It started life as lognote, and [day one of that beta](/blog/the-night-i-shipped-lognote) was five months ago.
 
-It came back with a clear answer. No. Every one of those sign-ups came through the homepage newsletter form, every one from an IP in the Netherlands, and not one of them carried the landing-path field that my page's own script fills in at submit time. Empty landing path means the form was posted without the page ever loading. The addresses were long-standing consumer mailboxes and small US businesses, which has nothing to do with someone in the Netherlands signing up for Oris news.
+The week after the paid plan went live, a bot found the sign-up form.
 
-I asked whether the rate limiter had caught it. No. It was running and counting, but its ceilings were well above the bot's pace, so it had never refused a submission. The honeypot field (a trap input that most bots fill in automatically) caught nothing either; this bot left fields it did not recognise empty.
+## Where things stood
 
-Looking back, there had been one odd sign-up on Monday that nobody caught. Wednesday was the first sign that something was wrong, and my response was to file an issue and deal with it later. That was the mistake.
+The [Oris](https://orisnotes.com) home page has a small sign-up form for news about Oris Pro. Each sign-up sends two emails, a confirmation to the person and a notice to me. Both go through the same Resend account that delivers licence emails to people who buy the app, on a free plan that allows 100 emails a day. That had always been plenty. Before that week the form had gone more than two weeks without a single sign-up.
 
-Before I get to Thanksgiving morning, a brief description of subscription bombing, because I had to look it up.
+On Wednesday, November 25, I got ten "New signup" notices, eight of them inside an hour that evening. I asked Claude Code, the coding agent I build Oris with, whether they were real.
 
-Subscription bombing (sometimes called list bombing) is a [documented technique](https://en.wikipedia.org/wiki/Email_bomb) where a script signs a victim's real email address up to many lists simultaneously. The goal is usually to bury something in the victim's inbox (a password reset or fraud alert) under a flood of "please confirm your subscription" emails, buying time before the victim notices the real message. The bot's actual interest is in what lands in the victim's inbox; the forms are just delivery vehicles. My form had been scraped and was one of them. The bot was not trying to subscribe to Oris news. It was mailing real people who had no idea what [Oris](https://orisnotes.com) was (it records and summarises meetings on your Mac; audio stays on device).
+<Image
+  src="/static/images/blog/subscription-bombing-newsletter-form/img1.png"
+  alt="My messages to Claude Code on Wednesday evening, asking whether eight new sign-ups were legit and whether the rate limiter had done its job, with its answers: a script in the Netherlands was posting other people's addresses to the sign-up form, and the rate limiter had not refused any of them."
+  width={1600}
+  height={1000}
+/>
 
+They were not real. Every one came through the home page form, every one from the Netherlands, and none carried the landing path that the page's own script fills in when a real visitor submits. The addresses were mostly long-standing US mailboxes that looked like real people's, and none of them had ever asked Oris for a licence.
 
+What I was looking at has a name, subscription bombing, and Wikipedia files it under [list linking](https://en.wikipedia.org/wiki/Email_bomb). A script signs one person's address up to as many lists as it can find, and the flood of confirmation emails can hide an alert the attacker does not want that person to see. I cannot see the other lists, but my form was almost certainly one of many, and the people on the receiving end were strangers getting mail from me.
 
-Thanksgiving morning. 4:54am Pacific, the bot started again. Fifty fake sign-ups between then and 8:58am, roughly one every five minutes, while I slept. I woke up to them and wrote to my agent at 8:55am — "looks like the email sign ups got out of hand and we do need to get a solution in place."
+My rate limiter was on and counting the whole time, and it never refused one of them, because the bot was slower than the bursts the limiter was built for. The hidden honeypot field caught nothing either.
 
-By 9:00am it had pulled my Resend numbers. I'm on the free plan, 100 emails a day. The bot had pushed me to 160 sent for the day, because each fake sign-up triggers two emails, a confirmation to the stranger and a notice to me. Bounce rate was about 8% and spam-complaint rate about 0.8% for the day. Resend's [documented limits](https://resend.com/docs/knowledge-base/account-quotas-and-limits) are 4% and 0.08%. I was over both.
+## The job, and the night I skipped it
 
-The newsletter form shares my Resend account with Oris's licence confirmation emails, the ones that go out when someone actually buys the app. This had stopped being an annoyance and become a reputation risk to the part of the business that takes money.
+The job was clear on Wednesday night. Stop my site from emailing strangers, without making sign-up harder for real people, before the bounces and spam reports hurt the sender that licence emails depend on. I also had a note to my beta users scheduled to go out from that same sender the following Tuesday.
 
-By 9:05am the agent had caught two of the bot's requests on a live request log. Same hosting network, same fake Chrome-on-Windows user agent, same plain form-encoded body. The real page submits with fetch and multipart data and browser-generated headers. The bot had scraped the HTML, pulled the form action, and was replaying it without ever running the page's JavaScript.
+Claude had the cause, a fix filed as an issue, and a list of eleven fake contacts to remove. I picked "Leave it for now."
 
-That observation is the entire fix.
+<Image
+  src="/static/images/blog/subscription-bombing-newsletter-form/img2.png"
+  alt="Bar chart of fake sign-ups per hour from Wednesday 25 November to Thursday 26 November. A few an hour on Wednesday evening, rising to 16 an hour around 6 am on Thursday, with markers at 6:40 pm when I chose to leave it and at 9:21 am when the fix went live."
+  width={1600}
+  height={1000}
+/>
 
-## Twenty-five minutes on bad Wi-Fi
+That was the wrong call, and the chart is what it cost. The bot kept going through the night and picked up speed before dawn. Thursday was Thanksgiving, and it brought 65 more fake sign-ups before the fix went live, 16 of them between six and seven in the morning.
 
-The fix was written, reviewed, and merged between 9:12 and 9:21am. I was on bad internet the whole time.
+## Thanksgiving morning
 
-At the moment of submit, the page's own script now adds a small marker to the request. Hidden input fields live in the HTML that a scraper copies, so this one exists only in script, only at submit time. If the marker is absent when the request arrives, the submission is silently dropped and the caller gets the same success response a real sign-up would get. The bot learns nothing. It is the inverse of a honeypot. A honeypot catches bots that fill in too much; this catches clients that run too little.
+At 8:57am I told Claude we needed a solution after all.
 
-To verify on production that the new check runs first, post an obviously invalid email without the script marker. The endpoint returns success and silently drops it, before it even reaches validation. Post the same invalid email with the marker and you get the normal validation error. The check runs first either way, and nothing is ever sent.
+By 9:00am it had the numbers. The account had sent 160 emails that day against a plan that allows 100. The bounce rate for the day was about 8% and the spam-complaint rate about 0.8%. Resend's [documented limits](https://resend.com/docs/knowledge-base/account-quotas-and-limits) are 4% and 0.08%.
 
-A Cloudflare firewall rule refuses sign-up posts from the specific hosting network the bot used. The whole country is not blocked; real visitors from the Netherlands can still reach the form.
+By 9:05am it had caught two of the bot's requests on a live request log: one hosting network, a fake Chrome-on-Windows user agent, and a plain form post. The real page submits with JavaScript. The bot had copied the form out of the HTML and was replaying it without ever running the page.
 
-The trade-off I accepted was that a visitor with JavaScript disabled is now silently not subscribed. For a site with this traffic level, that is an easy call, but worth naming.
+That gap became the fix. When a real visitor presses the button, the page's script adds a small marker to the request. The marker is not in the HTML, so a scraper that copies the form never sees it. A post that arrives without it gets the same "ok" a real sign-up gets and is quietly dropped, so the bot learns nothing. It is a honeypot pointed the other way. A honeypot catches bots that fill in too much, and this catches clients that run too little.
 
+A worker agent wrote the change with tests, a second, different model reviewed it, and by 9:12am it was a pull request waiting for me. I was on bad internet and could not open my own dashboards.
 
+<Image
+  src="/static/images/blog/subscription-bombing-newsletter-form/img3.png"
+  alt="My two messages to Claude Code on Thanksgiving morning, saying the sign-ups had got out of hand and giving it permission to merge the fix because I was on bad internet, followed by its replies that the fix was merged and then live with the Cloudflare block on."
+  width={1600}
+  height={1000}
+/>
 
-## What the agent did, and what it waited for
+The fix merged at 9:20am and was live at 9:21am. I signed in to Cloudflare myself, because the agent cannot type my password, and at 9:22am a firewall rule was refusing sign-up posts from the bot's hosting network. It blocks that one network and not the country, so a real visitor in the Netherlands can still sign up.
 
-The agent read the sign-up notices, compared fingerprints across submissions, checked the rate limiter's stored counters, and watched live requests long enough to catch two bot calls in progress. It figured out the mechanism before I had finished my first cup of coffee.
+To check the live site without emailing anyone, Claude posted an address that could never be valid. Without the marker the site answered "ok", which means the post was dropped before anything looked at the address. With the marker it answered with the usual "that doesn't look like a valid email address." Nothing was sent either way.
 
-A worker agent wrote the fix and tests. A second, independent model reviewed the PR, found it clean, and tests passed.
+At 9:43am, on my word, the 76 fake contacts were deleted.
 
-It would not merge code on the sign-up path, change a firewall setting, or delete contacts without my explicit word. At 9:19am I wrote "i'll need to trust that you'll make the right decisions and give you permissions to merge the fix now." It also cannot type my Cloudflare password, so I signed in myself and flipped the rule on.
+## What it cost, and what changed
 
-Merged at 9:20am, live at 9:21am. Firewall rule on at 9:22am. At 9:43am I told it to count and then delete the fake contacts. It printed the numbers first. 76 unique addresses, 86 total sign-ups, nine people hit more than once. Then it deleted them.
+The bot made 86 fake sign-ups with 76 addresses, and nine people were signed up more than once. 70 of my confirmation emails were delivered to strangers, and three of those people reported it as spam. They were right to. The other 16 bounced.
 
+Waiting one night cost 75 of those 86. The fix that stopped it had been sitting in an issue since Wednesday evening.
 
+Since 9:21am that Thursday the count of fake sign-ups is zero. On December 1 the note to my beta users went out from the same sender, and every copy was delivered.
 
-The 76 people whose addresses the bot signed up got email from me that they never asked for. Sixty-seven confirmations delivered to strangers, 15 bounced, 1 reported as spam. That person was right to do it.
+Some things I changed and some I did not:
 
-Waiting through Wednesday night cost roughly 75 more fake sign-ups and that spam complaint. The cheap fix existed on Wednesday; I looked at the rate limiter, saw it was running, and convinced myself the pace was slow enough to handle in the next sprint. What I missed was that the bot's pace was specifically calibrated to stay under a rate limiter tuned for bursts. A patient drip and a sudden spike have very different shapes, and my ceilings handled only one of them. Per-address limits above one also meant the same stranger could be signed up and mailed more than once in a day.
+- The firewall rule is still on as a second layer behind the code fix. I looked at it again this week and left it.
+- A visitor with JavaScript turned off is now silently not signed up. I accepted that trade.
+- My code comment on that form called a CAPTCHA the next hardening step "IF real abuse shows up." It showed up, and I still have not added one. Putting Cloudflare Turnstile on the site of a privacy-first product is a decision I have not made.
+- Sign-up emails and licence emails still share one account on the free plan. Whether to change that is an open item.
 
-A confirmation email is an abuse surface the moment your form accepts an address from anyone with a script. "We only email people who asked" stops being true then. The fix I shipped is not email verification; that is friction I do not want on a waitlist. It is a signal check for whether the submission came from the real page at all.
+That morning is also a fair picture of how Oris gets built now, which I wrote about in [AI became my operating model](/blog/ai-became-my-operating-model). Claude read the notices, compared the fake sign-ups with real ones, checked the limiter's counters, watched live requests, had the fix written and reviewed, and verified it on the live site. It would not merge code on the sign-up path, change a firewall setting or delete a contact without my word, and it could not sign in for me. Three approvals and a Cloudflare sign-in were my share of the work that morning, and that division is why I could hand over the merge from bad Wi-Fi.
 
-The diagnostic tell was already there. The landing-path field in my sign-up notice emails printed an empty line for every bot submission. That was the entire case. If you log any context on sign-up events, you can often diagnose form abuse in minutes.
-
-My code comment on the sign-up handler said no CAPTCHA "until real abuse shows up." Real abuse showed up. I still have not added one, partly because I am genuinely not sure I want to route users of a privacy-first product's site through Cloudflare Turnstile. That is an open question, and I am not pretending otherwise.
-
-Marketing mail and transactional mail shared one sending reputation. I knew this and lived with it. When the abuse hit, the licence confirmation path was at risk too. These can live under separate subdomains on the same account; I had not set that up. I will.
-
-Free-tier limits are part of your threat model. 100 emails a day sounds like plenty until someone else is spending two of them per fake sign-up they send your way.
-
-The form is clean now. The fix is boring and the firewall rule is boring, which is what a good fix looks like. It cost 76 people email they never asked for, a few hours with their addresses in my list, and my Thanksgiving morning on bad Wi-Fi watching a PR merge. That is cheap, relative to what it could have been if the account had hit a deliverability suspension while licence emails were queued.
-
-The expensive version of this lesson would have been learning it on a sales day.
+Two weeks into selling Oris, a script on a hosting network put my licence emails at risk, and the expensive part was the night I let it run. The next odd thing in my inbox gets its cheap fix the same evening.
