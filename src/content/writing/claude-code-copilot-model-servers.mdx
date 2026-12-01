@@ -1,0 +1,112 @@
+---
+title: Claude Code and Copilot as Model Servers for My A2A Agents
+date: '2026-12-01'
+tags:
+  - field-notes
+  - a2a
+  - copilot
+  - open-source
+summary: >-
+  I found the single place in my own code where a model call leaves and put a
+  shell command there instead, so Claude Code and Copilot can answer my A2A
+  agents' model calls on the plans I already pay for, without an API key.
+draft: false
+hero:
+  image: /static/images/blog/claude-code-copilot-model-servers/cover.png
+  alt: >-
+    Cover illustration for "Claude Code and Copilot as Model Servers for My A2A
+    Agents".
+  prompt: >-
+    Style: rich conceptual editorial illustration, like a Wired or New Yorker
+    feature spread, with one clear central metaphor. Painterly flat shading,
+    depth, texture, sophisticated. Constrained to the palette.
+
+
+    Visual concept only: Two thick wires of visibly different textures
+    converging at a single small splice block, with one thinner wire emerging
+    cleanly from it, photographed close-up on a dark wood workbench in warm
+    directional side light, shallow depth of field.. Do not depict or quote any
+    phrase from the article title or summary.
+
+
+    Strict, limited color palette ONLY: deep navy ink (#15233a) as the dominant
+    base, warm ochre/mustard (#d49a3a), muted terracotta red (#b04a3a), and soft
+    cream/paper (#f3e8d2). Warm, calm, intelligent, premium editorial feel. Do
+    NOT render any readable words, letters, numbers, captions, labels, interface
+    text, signs, headlines, sentences, or paragraphs. Use only abstract shapes,
+    symbolic objects, and nonverbal diagrams because a title will be overlaid
+    afterward. No photorealistic human faces. Wide 3:2 landscape composition
+    with deliberate empty negative space in the LEFT third so a title can be
+    overlaid later.
+  style: conceptual
+---
+
+The first time `unslop-code` ran through Claude Code and produced clean output, I had not touched Claude Code's config. It did not know what `unslop-code` was. It did not know A2A existed. I had found the one place in my own code where a model call leaves, and put a command there.
+
+`unslop-code` is one of my agents in [Agent Inbox](https://github.com/shariqh/agent-inbox), an open-source app for running and answering AI agents. It strips the filler comments AI coding assistants leave in code: `// This function handles X`, `// End of block`, the kind that make reviewed code look unreviewed. The agents speak A2A (the open Agent2Agent protocol: an agent describes itself on a card at a local address, and any client that can send it a task can reach it). The component that answers the agent's model calls is its model server. Claude Code and Copilot are chat programs; they do not speak A2A and they do not speak the OpenAI chat format. I did not need them to. There is a narrow seam in my own code where a model call goes out, and that is where I put the command.
+
+## How the call travels
+
+Here is what happens when a chat sends `unslop-code` a task.
+
+1. The task arrives at the agent's A2A card as an A2A message.
+2. The agent runs a privacy screen first, which refuses text that looks like it holds a secret. Then it builds one model call: an OpenAI-style chat body with a model name, a system message (the agent's instructions), and a user message (the text to clean).
+3. Normally a function I call `Post` sends that body to `<server>/v1/chat/completions` and returns the reply. That function is the seam.
+4. For Claude Code and Copilot, I wrote two more `Post` functions with the same signature. Each reads only the model name, the first system message, and the first user message from the body. It ignores the URL, the headers, `max_tokens`, and sampling. Instead of an HTTP request, it runs a command and maps what comes back into the same reply shape: the answer and the token counts.
+
+The agents did not change. The chats did not change.
+
+## The Claude Code command
+
+```
+claude -p --safe-mode --tools "" --system-prompt-file <file> --model <model> --no-session-persistence --output-format json
+```
+
+The agent's instructions go into a temporary file with permissions only the current user can read, deleted when the call ends. The text goes in on stdin. Neither is on the command line, since any process on the machine can read command-line arguments.
+
+`-p` prints one answer and exits. `--output-format json` makes it a single JSON object; I read the answer text and token counts from that.
+
+`--safe-mode` disables my `CLAUDE.md` files, skills, plugins, hooks, and MCP servers while keeping my sign-in. `--tools ""` gives the model no tools. `--no-session-persistence` leaves no session. The stricter isolation mode that strips everything couldn't use my plan's sign-in, so it was no use here.
+
+The process runs without a shell, in its own empty working directory, with only eight plain environment variables (`PATH`, `HOME`, `USER` and similar). No `ANTHROPIC_` variable reaches it. It runs on my Claude sign-in, or not at all.
+
+One call can take up to 120 seconds. A health check asks the program whether I am signed in without making a model call.
+
+## The Copilot command
+
+```
+copilot -s --model <model> --agent inbox --excluded-tools <every tool> --disable-builtin-mcps --no-custom-instructions --no-ask-user --no-auto-update --disable-client-telemetry --no-color --sync-session=off --dynamic-retrieval skills=off --log-dir <call>/logs --usage-output-file <call>/usage.json
+```
+
+Copilot was harder for two reasons. It has no system-prompt-file switch, and its own system prompt cannot be replaced. So each call gets a private throwaway directory I point `COPILOT_HOME` at, and the agent's instructions go there as a custom agent's text at `agents/inbox.agent.md`, declared with no tools. They sit below Copilot's own rules. At most 30,000 characters fit.
+
+Because `COPILOT_HOME` is that empty directory, none of my Copilot settings, instructions, agents, or MCP servers are read for the call. `--excluded-tools` names every tool Copilot has: shell, file editing, search, web fetch, sub-agents, memory. The model can only answer in text. `--disable-builtin-mcps`, `--no-custom-instructions`, `--sync-session=off`, and `--dynamic-retrieval skills=off` turn off the rest of its ambient context. `--no-ask-user` stops it prompting interactively.
+
+The answer is what it prints. The token counts come from the usage file. The process gets the same eight plain environment variables plus one that stops Copilot from running my login shell to load my profile (which can hold tokens and slows every call). No GitHub token variable reaches it. It uses the `copilot login` stored sign-in, or it fails.
+
+Copilot cannot report whether it is signed in without making a model call, so the health check only finds the binary and reads its version. The sign-in is confirmed on the first real call.
+
+The model name is what Copilot shows under `/model`. Each call bills to my Copilot plan.
+
+The full switch-by-switch reference for both is [in the docs](https://github.com/shariqh/agent-inbox/blob/main/docs/model-servers.md).
+
+## One file, seven models
+
+`unslop-code` started on a local code model on my home server. Two of four runs timed out. In a trial against 24 comments that should have been removed, it removed none. I moved it to Claude Code with `sonnet`. It worked.
+
+I then ran one made-up file with 13 removable comments through seven models. `gpt-6-luna` through Copilot removed 13 of 13 each time, in 19 to 35 seconds, for about 0.2 cents a run. Claude Code with `sonnet` removed 12 each time and asked four questions it did not need to. No model removed a useful comment across 24 runs. This is one small test on one file I constructed, not a benchmark.
+
+Switching `unslop-code` from Claude Code to Copilot is two lines (each is a dry run until `--apply`):
+
+```
+meshctl server add pilot --copilot --apply
+meshctl enable --unslop-code --server pilot --model <name> --apply
+```
+
+## Honest limits
+
+This is my wrapper around two CLI tools, not an integration either company offers. A release of either can change a switch and break it. That is why every switch is covered by a test.
+
+Each call starts a whole program. That takes seconds, not milliseconds. For copy-editing a file, fine. For anything conversational or latency-sensitive, it is the wrong tool.
+
+The text does leave the machine: to Anthropic for Claude Code, to GitHub and the model's provider for Copilot. The privacy screen runs first for that reason.
