@@ -14,8 +14,8 @@ draft: false
 hero:
   image: /static/images/blog/agents-go-offline/cover.png
   alt: >-
-    Cover illustration for "Agent Inbox: your agents will go offline. Build for
-    that.".
+    A grid of small indicator lights on a dark panel. Most glow steadily and a
+    few are unlit.
   prompt: >-
     Style: rich conceptual editorial illustration, like a Wired or New Yorker
     feature spread, with one clear central metaphor. Painterly flat shading,
@@ -60,15 +60,11 @@ My agents have also gone offline for other reasons. Two graphics cards on a home
 
 None of those required a code fix, just a design that surfaces them clearly and makes recovery fast.
 
-
-
-Agent Inbox represents each agent as a card. The card says what the agent does and where it runs, and shows a live state — up, not running, unreachable, or not a card. "Not a card" means the system found a plain HTTP server rather than an A2A-compatible one. A2A (the Agent2Agent open protocol) means an agent describes its capabilities at an address, so any client can send it a task without knowing what is behind it.
+Agent Inbox represents each agent as a card. The card says what the agent does and where it runs, and shows a live state — up, not running, unreachable, or not a card. "Not a card" means the address did not answer with an agent card: a plain HTTP server, or an error such as that 502. A2A (the Agent2Agent open protocol) means an agent describes its capabilities at an address, so any client can send it a task without knowing what is behind it.
 
 Failures say their reason in words. An earlier version said "That did not work (failed)." for everything; that told me nothing. The current version says "The server did not answer," "The server refused the key," "Claude Code is not signed in, or could not start from the app," "Copilot was not found on this Mac, or could not start from the app." Each check runs through the common failure modes and names the one it hit.
 
 Every call logs its outcome, reason, model, time, and token counts, but never the text itself. The numbers above come from those records. The history is what tells me when an agent needs to move and what it has actually been doing.
-
-
 
 The model server is separate from the agent. Any OpenAI-compatible endpoint works as a local server (home machines included). Claude Code on this Mac and Copilot on this Mac are the other two supported types (Copilot added in Agent Inbox 3.1.0 this week). An agent names a server and a model. Swap the server and nothing else changes. The agent, the calling sessions, the history all stay the same.
 
