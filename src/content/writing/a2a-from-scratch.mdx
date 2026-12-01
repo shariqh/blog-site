@@ -27,15 +27,15 @@ I run an editing agent called unslop on my homelab GPU server. It copy-edits pub
 
 When I started, the server side of the official `@a2a-js/sdk` pulled in Express and came with push notifications and database storage that I would have had to turn off. Most A2A demos show a request going in and an answer coming back. They skip what happens when something goes wrong, and an agent on localhost has plenty that can go wrong.
 
-Every web page open in my browser can send requests to 127.0.0.1, through CORS or a redirect. With DNS rebinding, a page can even get the browser to treat 127.0.0.1 as part of the attacker's own site. Two A2A features add SSRF on top. Push notifications make the agent call a URL that the caller picks, and a `url` part in a message makes the agent download one. In both cases the caller decides where my agent's requests go.
+Every web page open in my browser can send requests to 127.0.0.1, through CORS or a redirect. With DNS rebinding, a page can even get the browser to treat 127.0.0.1 as part of the attacker's own site. Two A2A features add SSRF. Push notifications make the agent call a URL that the caller picks, and a `url` part in a message makes the agent download one. In both cases the caller decides where my agent's requests go.
 
 The streamed reply has two failure cases of its own. If the client prints text as it streams in, a reader can see an edit that the fact check rejects a moment later. If the stream drops halfway, the client can't tell whether the task finished. Both failures matter more than usual for an editor whose purpose is keeping the facts intact.
 
-So I wrote the server on Node's own `node:http` module. It's [`packages/mesh/src/a2a.ts`](https://github.com/shariqh/agent-inbox/blob/5be6fee65dc3acb204591b51675403e3d8f04f1c/packages/mesh/src/a2a.ts) in my agent-inbox repo, about 350 lines with no framework. It speaks only the JSON-RPC binding of A2A 1.0, which the spec allows.
+So I wrote the server on Node's `node:http` module. It's [`packages/mesh/src/a2a.ts`](https://github.com/shariqh/agent-inbox/blob/5be6fee65dc3acb204591b51675403e3d8f04f1c/packages/mesh/src/a2a.ts) in my agent-inbox repo, about 350 lines with no framework. It speaks only the JSON-RPC binding of A2A 1.0, which the spec allows.
 
 ## The agent card turns push notifications off
 
-A client reads the agent card at `GET /.well-known/agent-card.json` before it sends any work. This is how the server builds it.
+A client reads the agent card at `GET /.well-known/agent-card.json` before it sends any work. The server builds it like this.
 
 ```ts
 const card = (): Json => ({
@@ -82,7 +82,7 @@ One function, `handle()`, sees every request. It runs its checks in a fixed orde
 
 The first check refuses any request that carries an `Origin` header. Browsers add one to cross-origin requests and my client never sends one, so this blocks web pages whether they come through CORS or a redirect. The second check accepts only `127.0.0.1:<port>` in the `Host` header. A DNS-rebinding page names the attacker's domain in `Host`, so the server refuses it even though the connection reached 127.0.0.1.
 
-The agent card is public, so the server answers a request for it right after those two checks. Every other request needs a bearer token. The server checks that the lengths match and then compares the token with `timingSafeEqual`, so the response time doesn't reveal how much of a guess was right. Then it caps the body at 64 KiB and requires the `A2A-Version: 1.0` header the spec asks for. Node's own `requestTimeout` drops any request that takes longer than 10 seconds to arrive.
+The agent card is public, so the server answers a request for it right after those two checks. Every other request needs a bearer token. The server checks that the lengths match and then compares the token with `timingSafeEqual`, so the response time doesn't reveal how much of a guess was right. Then it caps the body at 64 KiB and requires the `A2A-Version: 1.0` header the spec asks for. Node's `requestTimeout` drops any request that takes longer than 10 seconds to arrive.
 
 ## One text in, one checked edit out
 
@@ -107,7 +107,7 @@ const write = (events: Json[]): boolean =>
 write([{ task: view(t) }]);
 ```
 
-The stream carries status updates only, each with a short message such as "editing", "checking" or "retrying". The edited text never travels on them. It arrives once, in the artifact the server sends when the task reaches `TASK_STATE_COMPLETED`. That artifact holds a `text` part with the edited text and a `data` part with the fact-check report as JSON. Because the edit and its report arrive together, a client has no way to show the edit before the fact check has run.
+The stream carries only status updates, each with a short message such as "editing", "checking" or "retrying". The edited text never travels on them. It arrives once, in the artifact the server sends when the task reaches `TASK_STATE_COMPLETED`. That artifact holds a `text` part with the edited text and a `data` part with the fact-check report as JSON. Because the edit and its report arrive together, a client has no way to show the edit before the fact check has run.
 
 <Image
   src="/static/images/blog/a2a-from-scratch/streamed-task.png"
@@ -140,15 +140,15 @@ If an event fails to parse, the client skips it. The stream is only a progress f
 
 `GetTask` is also the fallback when the stream drops before the task reaches a final state. The client calls it every 5 seconds until the task completes, fails, is canceled or is rejected. Three failed calls in a row end the wait. If the client's own deadline passes first, it sends `CancelTask`.
 
-The client prints the edited text only when it exits with code 0, so a shell script can capture it with `$(...)`. Every other exit leaves stdout empty and the code says why. Code 10 means the agent kept the original text, 11 that it refused the request, 12 that it was busy and 13 that the task failed or timed out. Code 14 means unslop is turned off, or no agent on the port passed the identity and card checks.
+The client prints the edited text only when it exits with code 0, so a shell script can capture it with `$(...)`. Every other exit leaves stdout empty, and the exit code says why. Code 10 means the agent kept the original text, 11 that it refused the request, 12 that it was busy and 13 that the task failed or timed out. Code 14 means unslop is turned off, or no agent on the port passed the identity and card checks.
 
 ## A security review still found four bugs
 
-I had built the server and client around those failure cases, and a security review still found four bugs. I fixed all four.
+I had built the server and client around those failure cases, but a security review still found four bugs. I fixed all four.
 
 - Some Node error messages include the value that caused the error. When that value was a URL with an API key in it, the key ended up in the logs.
 - Joining two strings produced a backend URL with `//` in its path. Some proxies read `//path` as a new host name and send the request to a different server.
 - After an error had already ended a request, a timeout could still fire and run against state that was only half set up.
 - The client printed status messages from the agent without removing terminal control codes, so a malicious agent could change what the terminal showed.
 
-Since I started, SDK 1.3.0 added `JsonRpcTransportHandler`, which handles JSON-RPC without tying you to a framework, and moving to it is on my list as [issue #498](https://github.com/shariqh/agent-inbox/issues/498). Whichever library you use, write down the requests your agent should refuse before you write the path that works, and make the server refuse them before any of your agent's own code runs.
+Since I started, SDK 1.3.0 added `JsonRpcTransportHandler`, which handles JSON-RPC without tying you to a framework. Moving to it is on my list as [issue #498](https://github.com/shariqh/agent-inbox/issues/498). Whichever library you use, write down the requests your agent should refuse before you write the path that works, and make the server refuse them before any of your agent's own code runs.
