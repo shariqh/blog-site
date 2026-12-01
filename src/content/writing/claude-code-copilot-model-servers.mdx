@@ -1,13 +1,44 @@
 ---
-title: "Claude Code and Copilot as Model Servers for My A2A Agents"
+title: Claude Code and Copilot as Model Servers for My A2A Agents
 date: '2026-12-01'
 tags:
   - field-notes
   - a2a
   - copilot
   - open-source
-summary: "I found the single place in my own code where a model call leaves and put a shell command there instead, so Claude Code and Copilot can answer my A2A agents' model calls on the plans I already pay for, without an API key."
+summary: >-
+  I found the single place in my own code where a model call leaves and put a
+  shell command there instead, so Claude Code and Copilot can answer my A2A
+  agents' model calls on the plans I already pay for, without an API key.
 draft: false
+hero:
+  image: /static/images/blog/claude-code-copilot-model-servers/cover.png
+  alt: >-
+    Cover illustration for "Claude Code and Copilot as Model Servers for My A2A
+    Agents".
+  prompt: >-
+    Style: rich conceptual editorial illustration, like a Wired or New Yorker
+    feature spread, with one clear central metaphor. Painterly flat shading,
+    depth, texture, sophisticated. Constrained to the palette.
+
+
+    Visual concept only: Two thick wires of visibly different textures
+    converging at a single small splice block, with one thinner wire emerging
+    cleanly from it, photographed close-up on a dark wood workbench in warm
+    directional side light, shallow depth of field.. Do not depict or quote any
+    phrase from the article title or summary.
+
+
+    Strict, limited color palette ONLY: deep navy ink (#15233a) as the dominant
+    base, warm ochre/mustard (#d49a3a), muted terracotta red (#b04a3a), and soft
+    cream/paper (#f3e8d2). Warm, calm, intelligent, premium editorial feel. Do
+    NOT render any readable words, letters, numbers, captions, labels, interface
+    text, signs, headlines, sentences, or paragraphs. Use only abstract shapes,
+    symbolic objects, and nonverbal diagrams because a title will be overlaid
+    afterward. No photorealistic human faces. Wide 3:2 landscape composition
+    with deliberate empty negative space in the LEFT third so a title can be
+    overlaid later.
+  style: conceptual
 ---
 
 The first time `unslop-code` ran through Claude Code and produced clean output, I had not touched Claude Code's config. It did not know what `unslop-code` was. It did not know A2A existed. I had found the one place in my own code where a model call leaves, and replaced it with a shell command.
