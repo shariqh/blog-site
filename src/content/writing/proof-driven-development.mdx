@@ -1,0 +1,77 @@
+---
+title: 'I stopped accepting "all tests pass" from my AI coding agent'
+date: "2026-12-01"
+tags:
+  - ai
+  - agents
+  - workflow
+  - testing
+  - ios
+summary: >-
+  My AI coding agent kept telling me all tests passed while I kept finding the
+  bugs in the middle of my workouts. One rule changed that. Every hand-off now
+  comes with proof, and in the five days after, the agent handed me about 70
+  pieces of work and only 1 in 12 came back broken.
+draft: false
+---
+
+I build my side projects with an AI coding agent. It writes the code, runs the tests, ships the build to [TestFlight](https://developer.apple.com/testflight/) and tells me it's ready. For about three weeks that message usually said some version of "all tests pass", and the app often still didn't work.
+
+[Reps & Co.](https://bundleapps.io/work/reps-and-co/), the workout app I'm building, has a button called Shorter that trims a workout when I'm short on time. One evening I tapped it and the workout got longer. Minutes after I reported it, the agent shipped a fix. Its proof was that all tests passed, and its message ended by asking me "Does Shorter only cut work now?" The agent had handed the testing back to me.
+
+## Three weeks of being the tester
+
+The next morning I tried the fix at the gym. I asked for a 25-minute workout and got an 8-minute one. I had now found two bugs in one button, both in the middle of a workout.
+
+That wasn't a one-off. I went back through every project chat from those three weeks and counted. The agent had handed me about 70 pieces of work, including builds, pull requests, designs and research answers, and about 1 in 3 came back with a problem. Almost none of the builds came with a test that had failed on the bug first, and none had been checked against my real data. One build went green when its tests hadn't even compiled. On one weekend it shipped builds to testers faster than I could install them.
+
+I had asked three times for this to stop, most recently with "is there any way for you to test this before having me install?" The agent wasn't being lazy. I had let it call work done when the tests were green, so it kept handing the real question back to me.
+
+## One rule for every project
+
+The morning of the 8-minute workout, I told the agent to treat validation and proof-driven development as its guiding light. Since then nothing reaches me without four kinds of proof.
+
+1. A test that fails on the bug and passes after the fix. A test that would have passed on the broken code proves nothing.
+2. A check against my real data, meaning my actual workout plans and recordings instead of a toy example.
+3. A screenshot of the change working.
+4. A list of what the agent couldn't verify, so I know where to look first.
+
+This is a small piece of what people now call [loop engineering](https://www.oreilly.com/radar/loop-engineering/), designing the loop an agent works in so that something other than you prompts it and checks its work. Mine wasn't a framework. It was one message in a chat, and the agent's own tests, simulator runs and screenshots did the checking.
+
+## Fixing Shorter a third time
+
+Shorter was the first fix under the rule. The agent started with tests that failed on the old code, using the exact 8-minute result I'd gotten that morning. Then it ran Shorter on every day of my real training plan at four different workout lengths. Every run cut work without adding any, kept the main lifts and came in just under the time I asked for. The hand-off came with a screenshot and a list of what the agent hadn't checked.
+
+A few days later I did a real workout on a newer build with a screen recording running. Shorter worked, and so did reordering, circuits, rest timers and my plan's weights.
+
+<Image
+  src="/static/images/blog/proof-driven-development/shorter-timeline.png"
+  alt="Timeline of three tries at fixing Shorter. Without proof, Shorter makes a workout longer, a fix ships with all tests passing, and a 25-minute request comes back as 8 minutes. Then the proof rule starts, a fix ships with tests that failed first and a run on the real training plan, and a real workout goes fine."
+  width={1600}
+  height={1237}
+/>
+
+## Five days, about 70 hand-offs
+
+In the five days after the rule, the agent handed me about 70 pieces of work, about as many as it had in the three weeks before. Fifteen of them were app builds. Adding proof didn't slow the agent down. What changed was how much came back. About 1 in 12 hand-offs came back with a problem, down from about 1 in 3, and I never had to ask again to stop being the tester.
+
+<Image
+  src="/static/images/blog/proof-driven-development/before-after.png"
+  alt="Two panels. Three weeks before the rule, about 70 hand-offs and 1 in 3 came back broken. Five days after, about 70 hand-offs and 1 in 12 came back broken."
+  width={1600}
+  height={996}
+/>
+
+## What else the proof turned up
+
+Measuring changed a product decision as well as the code. Shorter was supposed to use Apple's on-device model, and on my real plans the model almost never fit the time I asked for. I had that result before any build went out, so dropping the model was an easy call. I wrote about that in [its own post](/blog/apple-on-device-model-let-us-down/).
+
+The list of what the agent couldn't verify turned out to be the most useful part of every hand-off. The first build of [Test Recorder](https://testflight.apple.com/join/KMhUu3P9) said the simulator couldn't check the microphone, the Lock Screen or the Dynamic Island. When I tested it on my phone, most of the problems I found were in exactly those places.
+
+## Where proof falls short
+
+Proof shows that a change works, not that it's the right change. The first designs for Test Recorder passed every automated tap check and still put video recording three screens deep, in an app built for recording video. The simulator also can't tell me how the app feels, how it behaves on a locked phone or whether the AI coach says something odd about my real workouts. That's the testing I still do myself, and it's the testing I want to be doing.
+
+## If you want to try it
+
+You don't need to build anything. The next time your agent says something is done, ask it to show you a test that failed before the fix and passes after, a run on your real data, a screenshot and a list of what it couldn't check. You don't need all four on day one, and even the last one on its own changes what you get back. I started with one sentence in a chat. Then read the list of what it couldn't check, because it tells you where to test.
