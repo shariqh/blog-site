@@ -1,0 +1,103 @@
+---
+title: Claude Code and Copilot as Model Servers for My A2A Agents
+date: '2026-12-01'
+tags:
+  - field-notes
+  - a2a
+  - copilot
+  - open-source
+summary: >-
+  Claude Code and GitHub Copilot CLI are good at the small editing jobs my A2A
+  agents do, but neither speaks A2A. I wrapped them so each one does the work
+  behind a standard A2A agent, using the sign-in I already have.
+draft: false
+hero:
+  image: /static/images/blog/claude-code-copilot-model-servers/cover.png
+  alt: >-
+    Cover illustration for "Claude Code and Copilot as Model Servers for My A2A
+    Agents".
+  prompt: >-
+    Style: rich conceptual editorial illustration, like a Wired or New Yorker
+    feature spread, with one clear central metaphor. Painterly flat shading,
+    depth, texture, sophisticated. Constrained to the palette.
+
+
+    Visual concept only: Two thick wires of visibly different textures
+    converging at a single small splice block, with one thinner wire emerging
+    cleanly from it, photographed close-up on a dark wood workbench in warm
+    directional side light, shallow depth of field.. Do not depict or quote any
+    phrase from the article title or summary.
+
+
+    Strict, limited color palette ONLY: deep navy ink (#15233a) as the dominant
+    base, warm ochre/mustard (#d49a3a), muted terracotta red (#b04a3a), and soft
+    cream/paper (#f3e8d2). Warm, calm, intelligent, premium editorial feel. Do
+    NOT render any readable words, letters, numbers, captions, labels, interface
+    text, signs, headlines, sentences, or paragraphs. Use only abstract shapes,
+    symbolic objects, and nonverbal diagrams because a title will be overlaid
+    afterward. No photorealistic human faces. Wide 3:2 landscape composition
+    with deliberate empty negative space in the LEFT third so a title can be
+    overlaid later.
+  style: conceptual
+---
+
+[Agent Inbox](https://bundleapps.io/agent-inbox/) is the app I use to run my coding agents. It also runs a few small agents on my Mac that talk to each other over [A2A](https://a2a-protocol.org/latest/specification/), the open agent-to-agent protocol. `unslop` copy-edits text before it goes public, and `unslop-code` removes the comments AI coding assistants leave behind in code. I wrote about [how their A2A server and client are built](/blog/a2a-from-scratch) and [why unslop exists](/blog/unslop-a2a-agent) in earlier posts.
+
+Any chat or agent on the Mac can call them the A2A way. It reads the agent's card, sends a message, and gets back a task that ends with an answer.
+
+## Claude Code and Copilot don't speak A2A
+
+The agents needed a model, and the first one I gave `unslop-code` was a local code model on a home server. It timed out on half of its first runs, and on my test file it left behind every comment it should have removed.
+
+The two best editors I had were already on the Mac and signed in. Claude Code and GitHub Copilot CLI are both very good at this kind of cleanup. Neither of them is an A2A agent, though. They don't publish a card, they don't take an A2A message, and they don't report a task as it moves along. Each one takes a prompt and prints an answer.
+
+So I kept the A2A side exactly as the protocol describes it and put Claude Code or Copilot underneath, as the model that does the work.
+
+## Wrapping them in A2A
+
+Each agent names a model server in one settings file, and a server can now be Claude Code or Copilot instead of an address. When an A2A task starts, the agent runs Claude Code or Copilot once for that task. It runs with no tools and none of my own settings, so the text being edited can never turn into a command. The answer comes back into the task like any other model's.
+
+<Image
+  src="/static/images/blog/claude-code-copilot-model-servers/a2a-wrap.png"
+  alt="A chat or another agent sends an A2A message to unslop. Unslop publishes an agent card, tracks each task by its state and returns the answer as an artifact. For each task it runs Claude Code or Copilot once."
+  width={1600}
+  height={1458}
+/>
+
+Switching an agent over takes two commands, and each one only shows what it would change until I add `--apply`.
+
+```sh
+meshctl server add cc --claude-code --apply
+meshctl enable --unslop-code --server cc --apply
+```
+
+The same model servers also back the agents a chat can make for me. I describe an agent in a few lines of instructions, pick Claude Code or Copilot to run it, and it gets its own A2A card that any other chat can call. Those agents are built on the [official A2A JavaScript SDK](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/packages/mesh/package.json#L27), and their cards are signed the way the spec describes.
+
+## Following the A2A spec
+
+The point of A2A is that a caller shouldn't need to know what's behind an agent. So I checked the agents' server against the [A2A 1.0 spec](https://a2a-protocol.org/latest/specification/) instead of trusting it.
+
+The [agent card](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/packages/mesh/src/a2a.ts#L97-L109) lives at the standard `/.well-known/agent-card.json` address and declares A2A 1.0 over JSON-RPC, bearer sign-in, streaming on and push notifications off. The server answers the spec's [`SendMessage`, `SendStreamingMessage`, `GetTask` and `CancelTask`](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/packages/mesh/src/a2a.ts#L296-L316) methods and refuses a request without the `A2A-Version: 1.0` header with the spec's version error.
+
+Every task uses the [standard states](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/packages/mesh/src/a2a.ts#L25-L27), which are submitted, working, and then completed, rejected, failed or canceled. A finished edit comes back as an artifact with the text and a small JSON summary as two parts. A refusal comes back as a status message that says why. Settings that only my agents care about, like how long a caller will wait, travel in the message's metadata under an extension the card declares.
+
+<Image
+  src="/static/images/blog/claude-code-copilot-model-servers/a2a-checklist.png"
+  alt="What the A2A side follows. The agent card at the standard address, SendMessage with or without streaming, GetTask and CancelTask, the standard task states, and extension data in message metadata. Not there yet. Push notifications, which the card turns off, listing tasks, and picking a stream back up."
+  width={1600}
+  height={1333}
+/>
+
+Two methods from the spec aren't there yet. A caller can't list its tasks with `ListTasks`, and a caller whose stream drops can't pick it back up with `SubscribeToTask`. Both get a method-not-found error today.
+
+## Where the wrap didn't fit A2A cleanly
+
+Three things about these programs didn't line up with A2A, and each needed a decision on the A2A side.
+
+A2A can stream an answer as it's written, but Claude Code and Copilot only hand back the finished text. The stream carries the task's status updates, and the edited text arrives once, together with the completed state.
+
+A2A lets a caller cancel a task. A program halfway through an answer has nothing worth saving, so [`CancelTask`](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/packages/mesh/src/a2a.ts#L302-L313) stops it outright and the task ends as canceled.
+
+The programs' own error messages never become an answer. A missing sign-in or a used-up plan ends the task without an answer, and the status message gives a short reason. Copilot reports a missing sign-in, a used-up plan and a model it won't run the same way, so for Copilot the task can't say which of the three it was.
+
+If you want a coding CLI inside an A2A setup, keep the A2A side standard and treat the CLI as the model behind it. Callers then see an ordinary agent, and you can swap what's underneath without changing them. The [model servers doc](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/docs/model-servers.md) has every command.
