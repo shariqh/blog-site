@@ -7,9 +7,9 @@ tags:
   - copilot
   - open-source
 summary: >-
-  I found the single place in my own code where a model call leaves and put a
-  command there instead, so Claude Code and Copilot can answer my A2A agents'
-  model calls with the sign-ins I already have and no API key.
+  Claude Code and GitHub Copilot CLI are good at the small editing jobs my A2A
+  agents do, but neither speaks A2A. I wrapped them so each one does the work
+  behind a standard A2A agent, using the sign-in I already have.
 draft: false
 hero:
   image: /static/images/blog/claude-code-copilot-model-servers/cover.png
@@ -41,109 +41,63 @@ hero:
   style: conceptual
 ---
 
-Agent Inbox runs a few small A2A agents on my Mac. `unslop` copy-edits text before it goes public, and `unslop-code` removes the comments AI coding assistants leave in code. I wrote about [how their A2A server and client are built](/blog/a2a-from-scratch) and [why unslop exists](/blog/unslop-a2a-agent) in earlier posts. This one is about where their model calls go.
+[Agent Inbox](https://bundleapps.io/agent-inbox/) is the app I use to run my coding agents. It also runs a few small agents on my Mac that talk to each other over [A2A](https://a2a-protocol.org/latest/specification/), the open agent-to-agent protocol. `unslop` copy-edits text before it goes public, and `unslop-code` removes the comments AI coding assistants leave behind in code. I wrote about [how their A2A server and client are built](/blog/a2a-from-scratch) and [why unslop exists](/blog/unslop-a2a-agent) in earlier posts.
 
-## Both agents only knew how to call an address
+Any chat or agent on the Mac can call them the A2A way. It reads the agent's card, sends a message, and gets back a task that ends with an answer.
 
-Every model call the agents made was a POST to `/v1/chat/completions` on an OpenAI-compatible server, with a key read from a file, a command or an environment variable. `unslop-code` started on a local code model on a home server that way. Two of its first four runs timed out, and in a test file with 24 comments that should have gone, it removed none.
+## Claude Code and Copilot don't speak A2A
 
-The two programs I use most on this Mac didn't fit that interface. Claude Code and GitHub Copilot CLI are already installed and signed in, and neither gives me an address and a key to call. They are also agents rather than models. Each one can run shell commands, read and edit files, load my CLAUDE.md or AGENTS.md, start MCP servers and pick up my skills.
+The agents needed a model, and the first one I gave `unslop-code` was a local code model on a home server. It timed out on half of its first runs, and on my test file it left behind every comment it should have removed.
 
-That second part worried me more than the first. An editing agent takes text from whoever calls it, and some of that text will contain instructions. Passing it to a program that can run `bash` in my home folder would make every draft a possible command. My own instructions and hooks would also leak into what should be a plain edit, so the same input could come back differently depending on what I had configured that week. And the easy way to pass a system prompt, as a command-line argument, puts it where any other process on the Mac can read it.
+The two best editors I had were already on the Mac and signed in. Claude Code and GitHub Copilot CLI are both very good at this kind of cleanup. Neither of them is an A2A agent, though. They don't publish a card, they don't take an A2A message, and they don't report a task as it moves along. Each one takes a prompt and prints an answer.
 
-The first time `unslop-code` ran through Claude Code and returned clean code, I hadn't changed Claude Code's settings at all, and Claude Code had no idea what `unslop-code` or A2A was. All I had changed was the one place in my own code where a model call leaves.
+So I kept the A2A side exactly as the protocol describes it and put Claude Code or Copilot underneath, as the model that does the work.
 
-## Three kinds of server behind one call
+## Wrapping them in A2A
 
-Agent Inbox keeps model servers in one file, `servers.json`, and each agent's profile names one of them. A server is either an address with a key source, or a kind with nothing else in it. This is the example from the [model servers doc](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/docs/model-servers.md#L15-L24).
-
-```json
-{
-  "schema": 1,
-  "servers": {
-    "box": {
-      "baseUrl": "https://models.example/llm",
-      "apiKey": { "file": "/Users/you/.keys/box" }
-    },
-    "cc": { "kind": "claude-code" },
-    "pilot": { "kind": "copilot" }
-  }
-}
-```
-
-The agents' own code didn't change. Every model call already went through one function type, `Post`, which takes a URL, an OpenAI-style request body, headers and a time limit, and returns a status and a body. The HTTP client is one `Post`. [`claudePost`](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/packages/mesh/src/claude-post.ts) and [`copilotPost`](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/packages/mesh/src/copilot-post.ts) are two more. They read the model and the first system and user messages from the same request body, run their program, and return a reply shaped like an OpenAI chat completion. The code that reads replies and checks results is the same for all three kinds.
+Each agent names a model server in one settings file, and a server can now be Claude Code or Copilot instead of an address. When an A2A task starts, the agent runs Claude Code or Copilot once for that task. It runs with no tools and none of my own settings, so the text being edited can never turn into a command. The answer comes back into the task like any other model's.
 
 <Image
-  src="/static/images/blog/claude-code-copilot-model-servers/three-kinds.png"
-  alt="Diagram of one model call reaching three kinds of server. The unslop or unslop-code agent builds one OpenAI-style request. The agent's profile names one server, which is one of three kinds. A server at an address gets an HTTP POST to /v1/chat/completions, with a key from a file, a command or a variable, and the sampling settings and token limit are sent. Claude Code on this Mac runs claude -p once for each call, uses your Claude sign-in with no address or key, and takes haiku, sonnet or opus as the model. Copilot on this Mac runs copilot -s once for each call, uses your Copilot sign-in with no address or key, and takes a model name Copilot shows you. Every answer comes back as an OpenAI-style reply, and then the agent's checks run."
-  width={1600}
-  height={2108}
+  src="/static/images/blog/claude-code-copilot-model-servers/a2a-wrap.png"
+  alt="A chat or another agent sends an A2A message to unslop. Unslop publishes an agent card, tracks each task by its state and returns the answer as an artifact. For each task it runs Claude Code or Copilot once."
+  width=1600
+  height=1458
 />
 
-A Claude Code or Copilot server still gets a URL, a placeholder on port 9 of `127.0.0.1` that nothing ever contacts, so the agents' address check works as before. Both ignore the token limit and the sampling settings, which neither program takes.
-
-## What a Claude Code call runs
-
-For a Claude Code server, each model call runs `claude` once, without a shell, in an empty folder that belongs to the agent. These are the [arguments it passes](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/packages/mesh/src/claude-post.ts#L119).
-
-```ts
-const argv = [
-  "-p",
-  "--safe-mode",
-  "--tools",
-  "",
-  "--system-prompt-file",
-  promptFile,
-  "--model",
-  asked.model,
-  "--no-session-persistence",
-  "--output-format",
-  "json",
-];
-```
-
-`-p` prints one answer and exits, and `--output-format json` turns that answer into one JSON object with the text and the token counts. `--safe-mode` switches off my CLAUDE.md files, skills, plugins, hooks and MCP servers while keeping the sign-in. `--tools ""` gives the model no tools, and `--no-session-persistence` keeps no session afterwards. The agent's instructions go into a new file with mode 0600 that is deleted when the call ends, and the text to edit goes in on standard input, so neither appears in the process list.
-
-The program gets eight environment variables (`PATH`, `HOME`, `USER`, `LOGNAME`, `SHELL`, `TMPDIR`, `LANG` and `LC_ALL`) and nothing else. No `ANTHROPIC_*` variable gets through, so the call runs on the account `claude` is signed in with or it fails. A call is killed after 120 seconds. When the JSON says the program hit an error, the agent never reads it as an answer, and a usage limit fails the task. The model has to be `haiku`, `sonnet` or `opus`, and no other name reaches `--model`.
-
-<Image
-  src="/static/images/blog/claude-code-copilot-model-servers/claude-call.png"
-  alt="Diagram of the seven steps of one call on a Claude Code server. Step 1, the agent's own privacy screen, so text that looks like a secret never leaves the Mac. Step 2, the instructions go into a private file with mode 0600 that is deleted when the call ends. Step 3, claude -p starts in an empty folder with no shell, no tools, and no CLAUDE.md, hooks or MCP servers. Step 4, the text goes in on standard input, and the program is killed after 120 seconds. Step 5, one JSON object comes back, and an error in it is never read as an answer. Step 6, it becomes an OpenAI-style reply with the answer, token counts and timings. Step 7, the agent's own step again, unslop's fact check, where a changed fact gets one retry and then the original text is returned."
-  width={1600}
-  height={2165}
-/>
-
-Setting it up takes two commands. Each one only shows what it would change until I add `--apply`.
+Switching an agent over takes two commands, and each one only shows what it would change until I add `--apply`.
 
 ```sh
 meshctl server add cc --claude-code --apply
 meshctl enable --unslop-code --server cc --apply
 ```
 
-`meshctl server check cc` makes no model call. It asks `claude auth status` whether I'm signed in and reports the three models. When something is wrong, the app's Model servers section says which of three things it is.
+The same model servers also back the agents a chat can make for me. I describe an agent in a few lines of instructions, pick Claude Code or Copilot to run it, and it gets its own A2A card that any other chat can call. Those agents are built on the [official A2A JavaScript SDK](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/packages/mesh/package.json#L27), and their cards are signed the way the spec describes.
 
-- `Claude Code was not found on this Mac.`
-- `Claude Code is not signed in, or could not start from the app. Run claude in a terminal and sign in.`
-- `Claude Code did not answer in time.`
+## Following the A2A spec
 
-## What a Copilot call does differently
+The point of A2A is that a caller shouldn't need to know what's behind an agent. So I checked the agents' server against the [A2A 1.0 spec](https://a2a-protocol.org/latest/specification/) instead of trusting it.
 
-GitHub Copilot CLI needed more work, because it has fewer switches for running as a bare model. [Its call](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/packages/mesh/src/copilot-post.ts#L162-L167) runs `copilot -s` with the model name and a long list of flags that turn things off.
+The [agent card](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/packages/mesh/src/a2a.ts#L97-L109) lives at the standard `/.well-known/agent-card.json` address and declares A2A 1.0 over JSON-RPC, bearer sign-in, streaming on and push notifications off. The server answers the spec's [`SendMessage`, `SendStreamingMessage`, `GetTask` and `CancelTask`](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/packages/mesh/src/a2a.ts#L296-L316) methods and refuses a request without the `A2A-Version: 1.0` header with the spec's version error.
 
-Copilot's own system prompt can't be replaced, so the agent's instructions become a custom agent instead. Each call gets a new private folder, and its `COPILOT_HOME` points into that folder, so none of my Copilot settings, instructions, custom agents or MCP servers are read. The instructions go into `agents/inbox.agent.md` there with `tools: []`, and the call names it with `--agent inbox`. Copilot allows at most 30,000 characters in that file, and a longer system message fails before anything runs.
+Every task uses the [standard states](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/packages/mesh/src/a2a.ts#L25-L27), which are submitted, working, and then completed, rejected, failed or canceled. A finished edit comes back as an artifact with the text and a small JSON summary as two parts. A refusal comes back as a status message that says why. Settings that only my agents care about, like how long a caller will wait, travel in the message's metadata under an extension the card declares.
 
-There is no single switch that removes every tool, so `--excluded-tools` names all 21 of them. `--disable-builtin-mcps` turns off the built-in GitHub MCP servers, `--no-custom-instructions` skips the AGENTS.md family, `--sync-session=off` keeps the session out of my GitHub account's history, and `--dynamic-retrieval skills=off` stops Copilot from offering the model my own skills. The environment is the same eight variables plus `COPILOT_HOME` and `COPILOT_DISABLE_LOGIN_SHELL_ENV=1`. The second one stops Copilot from running my login shell to read what my profile exports, since that can include tokens.
+<Image
+  src="/static/images/blog/claude-code-copilot-model-servers/a2a-checklist.png"
+  alt="What the A2A side follows. The agent card at the standard address, SendMessage with or without streaming, GetTask and CancelTask, the standard task states, and extension data in message metadata. Not there yet. Push notifications, which the card turns off, listing tasks, and picking a stream back up."
+  width=1600
+  height=1333
+/>
 
-The answer is whatever the program prints, minus one trailing newline, and the token counts come from the file `--usage-output-file` writes. The npm-installed `copilot` is a small loader that starts the real program, so each call runs in its own process group and the 120-second limit kills both.
+Two methods from the spec aren't there yet. A caller can't list its tasks with `ListTasks`, and a caller whose stream drops can't pick it back up with `SubscribeToTask`. Both get a method-not-found error today.
 
-Two things are weaker than with Claude Code. Copilot can't report whether it is signed in without making a model call, so `server check` only runs `copilot --version` and says the sign-in is not checked. It also has no fixed model list, so I type the name Copilot shows under `/model`, and a name starting with `-` is refused because it would read as a switch. A refused model, a missing sign-in and a used-up plan all show up as `backend-request`, and the agent never passes on Copilot's own error text. A Copilot server also takes one call at a time.
+## Where the wrap didn't fit A2A cleanly
 
-## What stays the same on every server
+Three things about these programs didn't line up with A2A, and each needed a decision on the A2A side.
 
-The agent's checks don't move. The privacy screen runs before any server sees the text, and only what passes it goes to Anthropic or GitHub Copilot. After the reply, unslop's fact check compares the rewrite with the original, retries once if a fact changed and there's time, and otherwise returns the original.
+A2A can stream an answer as it's written, but Claude Code and Copilot only hand back the finished text. The stream carries the task's status updates, and the edited text arrives once, together with the completed state.
 
-Moving `unslop-code` from Claude Code to Copilot is the same two commands with `--copilot` and the model name Copilot shows. Copilot is the newest of the three kinds, and a `meshctl` or app build from before it refuses the whole servers file once it holds a Copilot server, so update both, and the source checkout the agents run from, before adding one.
+A2A lets a caller cancel a task. A program halfway through an answer has nothing worth saving, so [`CancelTask`](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/packages/mesh/src/a2a.ts#L302-L313) stops it outright and the task ends as canceled.
 
-This is my own wrapper around two command-line programs, not an integration Anthropic or GitHub offers, and a new release of either can rename a switch and break a call. Each call also starts a whole program, so an answer takes seconds. That's fine for cleaning up a draft or a file, and the wrong choice for anything conversational.
+The programs' own error messages never become an answer. A missing sign-in or a used-up plan ends the task without an answer, and the status message gives a short reason. Copilot reports a missing sign-in, a used-up plan and a model it won't run the same way, so for Copilot the task can't say which of the three it was.
 
-If you want a coding CLI to stand in for a model API, run it as a subprocess you don't trust. Give it no shell, no tools, none of your settings and a short list of environment variables, put the prompt in a private file or on standard input, and set a hard time limit. Then turn its output into the same reply your HTTP client returns, so nothing else in the agent has to change. The [model servers doc](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/docs/model-servers.md) has every command and error message.
+If you want a coding CLI inside an A2A setup, keep the A2A side standard and treat the CLI as the model behind it. Callers then see an ordinary agent, and you can swap what's underneath without changing them. The [model servers doc](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/docs/model-servers.md) has every command.
