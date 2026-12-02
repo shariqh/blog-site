@@ -60,8 +60,8 @@ Each agent names a model server in one settings file, and a server can now be Cl
 <Image
   src="/static/images/blog/claude-code-copilot-model-servers/a2a-wrap.png"
   alt="A chat or another agent sends an A2A message to unslop. Unslop publishes an agent card, tracks each task by its state and returns the answer as an artifact. For each task it runs Claude Code or Copilot once."
-  width=1600
-  height=1458
+  width={1600}
+  height={1458}
 />
 
 Switching an agent over takes two commands, and each one only shows what it would change until I add `--apply`.
@@ -84,8 +84,8 @@ Every task uses the [standard states](https://github.com/shariqh/agent-inbox/blo
 <Image
   src="/static/images/blog/claude-code-copilot-model-servers/a2a-checklist.png"
   alt="What the A2A side follows. The agent card at the standard address, SendMessage with or without streaming, GetTask and CancelTask, the standard task states, and extension data in message metadata. Not there yet. Push notifications, which the card turns off, listing tasks, and picking a stream back up."
-  width=1600
-  height=1333
+  width={1600}
+  height={1333}
 />
 
 Two methods from the spec aren't there yet. A caller can't list its tasks with `ListTasks`, and a caller whose stream drops can't pick it back up with `SubscribeToTask`. Both get a method-not-found error today.
