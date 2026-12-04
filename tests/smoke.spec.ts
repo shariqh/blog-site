@@ -658,7 +658,8 @@ test('projects remains the detailed project inventory', async ({ page }) => {
   await expect(
     alfred.getByRole('link', { name: 'github ↗', exact: true }),
   ).toHaveAttribute('href', 'https://github.com/shariqh/browser-search-for-alfred')
-  await expect(alfred).toContainText('awaiting approval')
+  await expect(alfred).toContainText('active')
+  await expect(alfred).not.toContainText('awaiting approval')
   for (const retired of ['coffee-ui', 'unrivaledpro', 'myspace']) {
     await expect(page.getByText(retired, { exact: true })).toHaveCount(0)
   }
