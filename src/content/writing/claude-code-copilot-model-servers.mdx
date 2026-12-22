@@ -43,13 +43,13 @@ hero:
 
 [Agent Inbox](https://bundleapps.io/agent-inbox/) is the app I use to run my coding agents. It also runs a few small agents on my Mac that talk to each other over [A2A](https://a2a-protocol.org/latest/specification/), the open agent-to-agent protocol. `unslop` copy-edits text before it goes public, and `unslop-code` removes the comments AI coding assistants leave behind in code. I wrote about [how their A2A server and client are built](/blog/a2a-from-scratch) and [why unslop exists](/blog/unslop-a2a-agent) in earlier posts.
 
-Any chat or agent on the Mac can call them the A2A way. It reads the agent's card, sends a message, and gets back a task that ends with an answer.
+Any chat or agent on the Mac can call them the A2A way. The caller reads the agent's card, sends a message, and gets back a task that ends with an answer.
 
 ## Claude Code and Copilot don't speak A2A
 
 The agents needed a model, and the first one I gave `unslop-code` was a local code model on a home server. It timed out on half of its first runs, and on my test file it left behind every comment it should have removed.
 
-The two best editors I had were already on the Mac and signed in. Claude Code and GitHub Copilot CLI are both very good at this kind of cleanup. Neither of them is an A2A agent, though. They don't publish a card, they don't take an A2A message, and they don't report a task as it moves along. Each one takes a prompt and prints an answer.
+The two best editors I had were already on the Mac and signed in. Claude Code and GitHub Copilot CLI are both good at this kind of cleanup. Neither of them is an A2A agent, though. They don't publish a card, they don't take an A2A message, and they don't report a task as it moves along. Each one takes a prompt and prints an answer.
 
 So I kept the A2A side exactly as the protocol describes it and put Claude Code or Copilot underneath, as the model that does the work.
 
@@ -77,7 +77,7 @@ The same model servers also back the agents a chat can make for me. I describe a
 
 The point of A2A is that a caller shouldn't need to know what's behind an agent. So I checked the agents' server against the [A2A 1.0 spec](https://a2a-protocol.org/latest/specification/) instead of trusting it.
 
-The [agent card](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/packages/mesh/src/a2a.ts#L97-L109) lives at the standard `/.well-known/agent-card.json` address and declares A2A 1.0 over JSON-RPC, bearer sign-in, streaming on and push notifications off. The server answers the spec's [`SendMessage`, `SendStreamingMessage`, `GetTask` and `CancelTask`](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/packages/mesh/src/a2a.ts#L296-L316) methods and refuses a request without the `A2A-Version: 1.0` header with the spec's version error.
+The [agent card](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/packages/mesh/src/a2a.ts#L97-L109) lives at the standard `/.well-known/agent-card.json` address and declares A2A 1.0 over JSON-RPC, bearer sign-in, streaming on and push notifications off. The server answers the spec's [`SendMessage`, `SendStreamingMessage`, `GetTask` and `CancelTask`](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/packages/mesh/src/a2a.ts#L296-L316) methods. It refuses a request without the `A2A-Version: 1.0` header with the spec's version error.
 
 Every task uses the [standard states](https://github.com/shariqh/agent-inbox/blob/6d3919ce9cc478d4b26fbc2b2437985672f6409d/packages/mesh/src/a2a.ts#L25-L27), which are submitted, working, and then completed, rejected, failed or canceled. A finished edit comes back as an artifact with the text and a small JSON summary as two parts. A refusal comes back as a status message that says why. Settings that only my agents care about, like how long a caller will wait, travel in the message's metadata under an extension the card declares.
 
