@@ -1,0 +1,93 @@
+---
+title: "AI coding agents don't know which decisions are mine to make"
+date: "2026-11-30"
+tags:
+  - ai
+  - agents
+  - workflow
+  - developer-tools
+  - human-in-the-loop
+summary: >-
+  Coding agents left to run on their own either stop to ask about everything
+  or decide quietly and bury it. What fixed it for me was one rule for which
+  decisions come to me, and one place to answer them.
+draft: false
+---
+
+When I hand a coding agent a task and let it run on its own, it reaches forks along the way. It might have to pick a library, decide whether to change a database table or work around it, or figure out whether a failing test found a real bug or just needs updating. Some of those forks are small, and the agent should just pick. Others change what I'm building, and I want to make that call myself.
+
+The agents I use have no shared rule for telling those two kinds apart. That's what I think is broken in agentic coding right now, and it gets worse the longer an agent runs without me.
+
+## Agents running in a loop make it worse
+
+A lot of my work now runs as loop coding. I give an agent a goal, and it keeps writing code, running tests and fixing what failed until the goal is met or it gets stuck. I usually have several of these going at once, across different projects, in Claude Code and GitHub Copilot CLI.
+
+Each agent handles a fork in its own way. One stops, asks in its terminal and waits. If I'm in another window or away from my desk, that loop sits idle for an hour on a question that needed ten seconds of my time. Another picks an option and carries on. Its choice was a real decision, but it's buried in a few hundred lines of terminal output. I find it three commits later when something looks wrong.
+
+Both agents are following their instructions, and those instructions never say which decisions are mine.
+
+## Asking more often doesn't fix it
+
+The obvious fix is to tell agents to ask before anything important. I tried that when I first built Agent Inbox, a small app I wrote that collects my agents' questions in one place. The agents asked about everything. Models are trained to check before they act, so I got questions like whether to write a helper function or put the logic inline. When every question looks equally urgent, I stop reading them carefully and give the important ones the same quick answer as the rest.
+
+Letting agents decide everything doesn't work either. I still have to find out what they decided, and terminal output is a bad place to look for it.
+
+What's missing is what I call a decision matrix, meaning a rule that every agent and I agree on. It answers two questions.
+
+1. Which decisions are the agent's to make, and which are mine?
+2. When a decision is mine, what does the agent put in front of me?
+
+## Which decisions come to me
+
+The rule my agents follow is short. An agent asks me only when it can't continue without a decision that changes the scope or direction of the task. Everything else it decides itself and writes down as a note, like an assumption it made or a workaround it took. A note doesn't stop the agent and doesn't need an answer, but I can read it later.
+
+<Image
+  src="/static/images/blog/coding-agents-decision-matrix/decision-rule.png"
+  alt="Diagram of the rule. When an agent reaches a fork, it asks whether it can keep going without changing what I asked it to build. If yes, it decides, leaves me a note and keeps working, for things like writing a helper function or working around a tool. If no, it asks me in Agent Inbox and waits for my answer, for things like changing a database table, choosing how customers sign in or deciding how a release goes out."
+  width={1600}
+  height={1244}
+/>
+
+Getting that one sentence right took more rewrites than any other part of Agent Inbox. It stopped the helper-function questions. The small calls my agents make on their own now show up as notes I can read later, instead of lines buried in terminal output.
+
+## What a decision looks like when it reaches me
+
+The second part of the matrix is what a question has to include. An agent that asks "which approach should I use?" with no context sends me back to its terminal to read through its work before I can answer. That's the slow back-and-forth I wanted to get rid of.
+
+Every decision that reaches me in Agent Inbox has the same four parts.
+
+- The question, in one line.
+- The options, with the one the agent recommends listed first.
+- The background I need to weigh them.
+- Why it needs me now, and what the agent will do once I answer.
+
+Here's one from Agent Inbox's demo data. An agent working on a new sign-in feature wants to know how to release it. It recommends turning it on for 10% of users first. The other option is turning it on for everyone at once. It says the release can't start until I answer, and that it will start whichever release I pick. I can choose an option, write my own answer, ask for more detail, put it off until later or turn it down.
+
+<Image
+  src="/static/images/blog/coding-agents-decision-matrix/agent-inbox-decision.png"
+  alt="Agent Inbox showing three waiting items from different projects, with one decision open. The agent asks how to release a sign-in change, explains why it needs an answer now and what it will do next, and lists two options with releasing to 10% of users first marked as recommended."
+  width={1600}
+  height={964}
+/>
+
+## One place for every agent
+
+The rule and the format only help if every agent follows them and the questions land somewhere I actually look. That's what Agent Inbox is for. It's a small, free, open-source desktop app for macOS and Linux that runs on my own machine. Coding agents connect to it through MCP, the standard way an agent calls outside tools, so any agent that supports MCP can send it questions. Its installer connects Claude Code and GitHub Copilot CLI to it for me.
+
+Every question from every project lands in one list, and I can answer it in the app or straight from a desktop notification. The agent picks up my answer the next time it checks the inbox. Both Claude Code and Copilot CLI can be set up to wake a waiting agent when I answer, so the loop carries on instead of sitting idle. Each answered decision is saved with what the agent did next, so a month later I can see what was decided and why.
+
+Agent Inbox keeps everything in a local database on my machine and never calls an AI model itself.
+
+## Work I start from my phone
+
+Not all of my work starts in a terminal. A lot of it now starts in Claude Duet, where I text Claude from my phone. Claude Duet doesn't send anything to Agent Inbox itself. When it hands a longer job to a Claude Code session, though, that session follows the same rule as my other agents and sends its questions to the same inbox. Those questions sit next to the ones from my terminal, laid out the same way.
+
+The questions Claude Duet asks me directly still stay in its own chat, so that part isn't finished. I want the same rule to cover every agent I use, however I started it.
+
+## What still isn't solved
+
+The rule lives in the instructions each agent reads when it starts, and an agent can still ignore them. Agents still sometimes ask about something they should have decided, or decide something they should have asked about. When that happens, I tighten the wording, and I expect to keep doing that for a while.
+
+Even so, I no longer find decisions by scrolling through terminal output, and my loops no longer sit idle for hours waiting on a question. If you run more than one coding agent, decide which decisions are yours before you hand them work, and have every agent send those questions to one place you check.
+
+Agent Inbox is free and open source. You can download it from [bundleapps.io/agent-inbox](https://bundleapps.io/agent-inbox/), and the source is at [github.com/shariqh/agent-inbox](https://github.com/shariqh/agent-inbox).
