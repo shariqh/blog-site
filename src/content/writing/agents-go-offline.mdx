@@ -1,0 +1,80 @@
+---
+title: "My AI agents keep going offline, so I made them easy to move"
+date: "2026-12-01"
+tags:
+  - field-notes
+  - ai-agents
+  - agent-inbox
+  - build-in-public
+  - software-design
+summary: >-
+  Every agent I run has gone offline at some point, for ordinary reasons like a
+  spent budget or a restarted Mac. Keeping each agent separate from the model it
+  runs on turned those outages into a quick move instead of a code change.
+draft: false
+hero:
+  image: /static/images/blog/agents-go-offline/cover.png
+  alt: >-
+    A grid of small indicator lights on a dark panel. Most glow steadily and a
+    few are unlit.
+  prompt: >-
+    Style: rich conceptual editorial illustration, like a Wired or New Yorker
+    feature spread, with one clear central metaphor. Painterly flat shading,
+    depth, texture, sophisticated. Constrained to the palette.
+
+
+    Visual concept only: A close-up grid of small indicator lights on a dark
+    matte panel, most glowing steadily, two or three unlit. The dark cells are
+    calm absences in a living system, not failures.. Do not depict or quote any
+    phrase from the article title or summary.
+
+
+    Strict, limited color palette ONLY: deep navy ink (#15233a) as the dominant
+    base, warm ochre/mustard (#d49a3a), muted terracotta red (#b04a3a), and soft
+    cream/paper (#f3e8d2). Warm, calm, intelligent, premium editorial feel. Do
+    NOT render any readable words, letters, numbers, captions, labels, interface
+    text, signs, headlines, sentences, or paragraphs. Use only abstract shapes,
+    symbolic objects, and nonverbal diagrams because a title will be overlaid
+    afterward. No photorealistic human faces. Wide 3:2 landscape composition
+    with deliberate empty negative space in the LEFT third so a title can be
+    overlaid later.
+  style: conceptual
+---
+
+Agent Inbox is the open-source app I built to keep my AI coding agents in one place. Besides collecting their questions for me, it runs a few small A2A agents on my Mac that my coding sessions call for routine work. `unslop` copy-edits text before it goes public, `unslop-code` deletes the comments AI coding assistants leave in code, and `request-post` files post drafts with my publishing service. Agent Inbox shows each one as a card with its status.
+
+While I was writing this post, the `request-post` card showed that the service behind it was returning a bad gateway error. Nothing on my side had changed.
+
+## Every agent I run has gone offline
+
+Each of these agents has stopped answering at some point, and never because of a bug in its own code. One ran through its daily budget. Another ran on a home server whose graphics cards were busy generating images. A model server's sign-in expired, a Mac restart took everything down for a while, and the drafting service behind `request-post` hit its own usage limit and only caught up overnight.
+
+<Image
+  src="/static/images/blog/agents-go-offline/why-offline.png"
+  alt="Why my agents went offline. An agent shown as offline, with five causes under it, which are daily budget spent, graphics cards busy, signed out, Mac restarted, and the service behind it down."
+  width={1600}
+  height={1387}
+/>
+
+When an agent is down, the coding session that called it only sees a failed call. It can't fix a spent budget or a busy server, and neither can I until I know which one it is. None of these outages needed a code change. Each one needed a clear sign of what had happened and a quick way to move the work somewhere else.
+
+## Moving an agent to a different model
+
+`unslop-code` has already moved twice. It started on a local code model on a home server, where it timed out too often and missed the comments it was supposed to remove. I moved it to Claude Code on my Mac, and it started removing them. A small test on one file then went better through GitHub Copilot, so Copilot is its next home.
+
+<Image
+  src="/static/images/blog/agents-go-offline/unslop-code-moves.png"
+  alt="One agent, three model servers. A local model on a home server was too slow, Claude Code on my Mac worked, and Copilot on my Mac is next."
+  width={1600}
+  height={1244}
+/>
+
+Each move took one new server entry and one changed line in the agent's settings. The agent's code stayed the same, and the sessions that call it didn't notice.
+
+That works because Agent Inbox keeps the model server separate from the agent. A server can be any OpenAI-compatible endpoint, including one on a home machine, or Claude Code or Copilot running on the same Mac. An agent names a server and a model, so I can swap the server and keep the agent, its history and every session that calls it.
+
+## Knowing when to move it
+
+The agent's card tells me when a move is needed. It shows whether the agent is up, not running or unreachable, and when a check fails it names the likely cause, so I know whether to wait, sign in again or move the agent to another server.
+
+Moving an agent is still something I do by hand. The next step is to let an agent name a fallback server and switch to it on its own when the first one stops answering. If you run agents of your own, expect each one to go offline, and keep the model it runs on easy to swap. The source is at [github.com/shariqh/agent-inbox](https://github.com/shariqh/agent-inbox).
