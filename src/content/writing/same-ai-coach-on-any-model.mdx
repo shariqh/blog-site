@@ -1,0 +1,51 @@
+---
+title: "Bring your own model: the app keeps the choices"
+date: '2026-12-22'
+tags:
+  - llm
+  - ios
+  - app-architecture
+  - prompt-design
+summary: "A bring-your-own-model design that keeps AI coaching consistent across providers: the app picks the changes, the model writes the words."
+draft: false
+---
+
+Reps & Co. is a [workout app on TestFlight](https://testflight.apple.com/join/Hny7ksYg) with four coaches who read your training week and suggest changes to your plan. It's a bring-your-own-model setup — Apple's on-device model, Claude, OpenAI, or a local server you run yourself.
+
+The problem with that flexibility is what happens when two people run the same training week through different models. If one model is conservative and another eager, they could propose different changes from identical data. That's what I expect from the current prompt design, not something I've measured. Switching provider should change the phrasing and the speed, not which adjustments show up.
+
+I've been working on a design that fixes this. This post is the design. Nothing is built yet.
+
+
+
+The core of it is that the app owns the facts, the numbers, and the choices. The AI owns the words. For the weekly check-in that's fully true — the app works out what to adjust and hands the model a list; the model explains it in a coach's voice. In a few other places (choosing the best three swaps from a short list, for instance) the AI still makes a selection, but the check-in is the clearest case.
+
+There are four decisions embedded in this design that make it concrete.
+
+The first is that in a check-in the app picks the changes and the AI explains them. A stronger model explains the reasoning better; it doesn't add extra suggestions. That tradeoff is real. A better model means better prose, not better coaching. I'm fine with it.
+
+The second is that the AI never writes numbers. The app shows numbers beside the coach's line. Because there's no field in the response for a weight or rep count, the model can't invent one. That removes a category of hallucination without post-processing.
+
+The third is no memory on the AI side. Equipment and joints to go easy on are saved settings, looked up when a request needs them. The app tracks changes you turned down so it stops offering them. No chat history is stored, so switching models mid-plan loses nothing. What looks like memory is structured state the app keeps.
+
+The fourth is that swaps and new plans only use exercises the app knows, plus any you've added yourself. The model can't suggest an exercise that doesn't exist in that set.
+
+## One prompt, five parts
+
+One prompt goes to every model, assembled from five parts: house rules, the job, the coach's voice, a fact sheet, and the reply shape.
+
+
+
+<Image src="/static/images/blog/same-ai-coach-on-any-model/img1.png" alt="Flowchart of the proposed design. The app supplies the facts, the choices and your saved settings. They go into one five-part prompt that is the same for every model, then through a small adapter for Claude, OpenAI, your own server or Apple. The app checks each line and shows the same changes in a coach's voice." />
+
+
+
+The fact sheet uses trends rather than raw sets, so it fits in a 4K context window and every model receives exactly the same information. The only variation per provider is the reply shape. Claude and OpenAI get a strict JSON schema; a local server gets strict first and falls back to looser if it needs to; Apple's model gets typed replies. Everything else is identical.
+
+If a line in the response breaks a rule (a number appearing where none should, or an exercise outside the library), the app swaps in its own line and keeps the rest of the card.
+
+The alternative I decided against was giving the model full history and tool access to coach freely. That would produce better coaching from a capable model, and a much wider gap between models. Someone using a local server would get noticeably different advice from someone on Claude, not just different phrasing. The other option I ruled out was a separate prompt tuned for each provider. With four providers and four coaches, keeping those prompts in sync whenever something changes is a lot of work. One prompt means one place to edit.
+
+The test I'm planning is to take a set of made-up training weeks covering a range of scenarios and run each through every model. The check-in changes should be the same across models for the same week. The wording will differ; the actual adjustments shouldn't. That's the target, not a result yet.
+
+The same principle applies to any app built on swappable models. Decide what has to stay the same, put that in code, and let the model do the part that's allowed to vary. Applying that distinction consistently is what makes "bring your own model" a real option rather than a source of unpredictable behavior.
