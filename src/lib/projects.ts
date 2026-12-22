@@ -74,7 +74,7 @@ export const active: Project[] = [
       "An Alfred workflow that searches open tabs, bookmarks and history across Firefox, Safari and Chromium browsers.",
     kind: "tool",
     repo: "https://github.com/shariqh/browser-search-for-alfred",
-    status: "awaiting approval",
+    status: "active",
   },
 ];
 
