@@ -1,0 +1,120 @@
+---
+title: The week a bot found my sign-up form
+date: '2026-12-01'
+tags:
+  - field-notes
+  - oris
+  - subscription-bombing
+  - email
+  - ai-agents
+summary: >-
+  A subscription bombing script signed 76 strangers up through my sign-up form
+  the week after Oris Pro went on sale. A check added to the form stopped it.
+draft: false
+hero:
+  image: /static/images/blog/subscription-bombing-newsletter-form/cover.png
+  alt: >-
+    Cover illustration for "The week a bot found my sign-up form".
+  prompt: >-
+    Style: rich conceptual editorial illustration, like a Wired or New Yorker
+    feature spread, with one clear central metaphor. Painterly flat shading,
+    depth, texture, sophisticated. Constrained to the palette.
+
+
+    Visual concept only: A lone white mailbox on a wooden post seen from a low
+    angle, surrounded by hundreds of white sealed envelopes blanketing the
+    ground in every direction, some drifted against the post like snow, predawn
+    light casting long cold shadows across the scene, no visible text anywhere..
+    Do not depict or quote any phrase from the article title or summary.
+
+
+    Strict, limited color palette ONLY: deep navy ink (#15233a) as the dominant
+    base, warm ochre/mustard (#d49a3a), muted terracotta red (#b04a3a), and soft
+    cream/paper (#f3e8d2). Warm, calm, intelligent, premium editorial feel. Do
+    NOT render any readable words, letters, numbers, captions, labels, interface
+    text, signs, headlines, sentences, or paragraphs. Use only abstract shapes,
+    symbolic objects, and nonverbal diagrams because a title will be overlaid
+    afterward. No photorealistic human faces. Wide 3:2 landscape composition
+    with deliberate empty negative space in the LEFT third so a title can be
+    overlaid later.
+  style: conceptual
+---
+
+Oris went on sale on November 17. It is the Mac app I have been building this year for recording and summarizing meetings, and it started life as lognote. [Day one of that beta](/blog/the-night-i-shipped-lognote) was five months ago.
+
+The week after the paid plan went live, a bot started using the sign-up form on the Oris site to send email to strangers.
+
+<Image
+  src="/static/images/blog/subscription-bombing-newsletter-form/timeline.png"
+  alt="Timeline of the incident. Monday 23 November: the first fake sign-up arrives. Wednesday 25 November: eight arrive within an hour, I ask whether they are real, and I leave it for the night. Thursday 26 November: the busiest hour brings 16, I pick it back up, the fix is written and tested, it goes live, a firewall rule blocks the bot's hosting network, and the 76 fake contacts are deleted."
+  width={1600}
+  height={1120}
+/>
+
+## The form
+
+The [Oris](https://orisnotes.com) home page has a small sign-up form for news about Oris Pro. Each sign-up sends a confirmation to the person and a notice to me, and both go through the same Resend account that delivers license emails to people who buy the app. That account is on the free plan, which allows 100 emails a day, and before that week the form had gone more than two weeks without a sign-up.
+
+On Wednesday, November 25, I got ten "New signup" notices, eight of them inside an hour. The addresses looked kinda random to me, so I went digging.
+
+<Image
+  src="/static/images/blog/subscription-bombing-newsletter-form/img1.png"
+  alt="Chat from Wednesday evening. I ask whether the eight sign-up emails I got are legit and whether the rate limiter did its job. The answers say a script is posting other people's addresses to the sign-up form and that the rate limiter never refused one of them."
+  width={1600}
+  height={920}
+/>
+
+None of them were real, and one more had come in on Monday. Every one had come through the home page form from the Netherlands, and none carried a landing path, which is a hidden field that the page's script fills in for a real visitor. The addresses were mostly US consumer mailboxes that looked like real people's, and none of them had ever asked Oris for a license.
+
+This kind of abuse is called subscription bombing, and Wikipedia describes it under [list linking](https://en.wikipedia.org/wiki/Email_bomb). A script signs one person's address up to as many lists as it can find, and the flood of confirmation emails can hide an alert the attacker does not want that person to see. I can only see my own form, so I do not know how many other lists were involved.
+
+The rate limiter never refused one of them, because the bot was slower than the bursts the limiter was built to stop, and the honeypot field did not catch them either.
+
+## Wednesday night
+
+The form had to stop accepting these without getting harder for real people to use, because bounces and spam reports count against the same sender that delivers license emails. I also had a note to my beta users scheduled to go out from that sender the following week.
+
+By the end of the evening we knew the cause and had a fix written up as an issue, and I left it for the night.
+
+<Image
+  src="/static/images/blog/subscription-bombing-newsletter-form/img2.png"
+  alt="Bar chart of fake sign-ups per hour on Wednesday 25 and Thursday 26 November. A few an hour on Wednesday evening, rising to 16 in the busiest hour on Thursday morning, with one marker where I left it for the night and another where the fix went live."
+  width={1600}
+  height={1000}
+/>
+
+## Thursday morning
+
+Thursday was Thanksgiving. By morning the sign-ups had gotten out of hand, so I picked it back up. The account had already sent 160 emails that day on a plan that allows 100. Its bounce rate for the day was about 8% and its spam-complaint rate about 0.8%, and Resend's [documented limits](https://resend.com/docs/knowledge-base/account-quotas-and-limits) are 4% and 0.08%.
+
+We watched the live request log and saw two of the bot's requests come in. They were plain form posts from one hosting network. The real page submits the form with JavaScript and the bot never runs any, so it had copied the form out of the HTML and was replaying it.
+
+A scraper could learn to fill in the landing path, because that field is in the form's HTML, so the fix does not rely on it. Instead, the page's script adds a small marker to the request when a real visitor presses the button. The marker is not in the HTML, and a post that arrives without it gets the same "ok" response as a real sign-up and is dropped.
+
+We had it written and tested in about fifteen minutes. I was on bad internet and could not open my dashboards, so I approved the merge without being able to check it myself.
+
+<Image
+  src="/static/images/blog/subscription-bombing-newsletter-form/img3.png"
+  alt="Chat from Thursday morning. I write that the sign-ups got out of hand and, because I am on bad internet, that I will trust the fix and allow the merge. The replies say the fix is merged and then live, with the Cloudflare block on."
+  width={1600}
+  height={760}
+/>
+
+Once it was live, I signed in to Cloudflare and we added a firewall rule that refuses sign-up posts from the bot's hosting network. It blocks that one network and not the country, so a real visitor in the Netherlands can still sign up.
+
+To check the live site without emailing anyone, we posted an address that could never be valid. Without the marker the site answered "ok" and dropped it, and with the marker it answered with the usual "that doesn't look like a valid email address."
+
+Then we deleted the 76 fake contacts.
+
+## Afterwards
+
+The bot made 86 fake sign-ups using 76 addresses. Eleven had arrived by the time I first looked on Wednesday and the other 75 came after that, 65 of them on Thursday morning. Of the 86 confirmation emails, 70 were delivered, 16 bounced, and three of the people who got one reported it as spam.
+
+Where things stand:
+
+- The firewall rule is still on as a second layer behind the code fix. I looked at it again this week and left it.
+- A visitor with JavaScript turned off is not signed up, and the form does not tell them.
+- I have not added a CAPTCHA such as Cloudflare Turnstile.
+- Sign-up emails and license emails still share one account on the free plan.
+
+There has not been a fake sign-up since the fix went live. The note to my beta users went out on December 1 from the same sender, and every copy was delivered.
