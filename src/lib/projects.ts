@@ -78,7 +78,7 @@ export const active: Project[] = [
   },
 ];
 
-/** iOS apps in TestFlight with Bundle. Shown on the Now page and in Projects' "Also building" grid. */
+/** iOS apps with Bundle, in TestFlight or on the App Store. Shown on the Now page and in Projects' "Also building" grid. */
 export const testflight: Project[] = [
   {
     name: "Matryoshka",
@@ -97,7 +97,7 @@ export const testflight: Project[] = [
     kind: "product",
     site: "https://bundleapps.io/work/reps-and-co/",
     beta: "https://testflight.apple.com/join/Hny7ksYg",
-    status: "TestFlight",
+    status: "App Store",
   },
   {
     name: "Test Recorder",

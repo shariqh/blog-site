@@ -546,6 +546,12 @@ test('now owns the changing snapshot', async ({ page }) => {
   await expect(
     page.getByRole('link', { name: 'Reps & Co.', exact: true }),
   ).toHaveAttribute('href', 'https://bundleapps.io/work/reps-and-co/')
+  await expect(
+    page
+      .locator('.building')
+      .filter({ has: page.getByRole('heading', { name: 'Reps & Co.', exact: true }) })
+      .locator('.project-status'),
+  ).toHaveText('App Store')
   const betaLinks = page.getByRole('link', { name: 'Join the TestFlight', exact: true })
   await expect(betaLinks).toHaveCount(3)
   for (const [name, href] of [
@@ -636,7 +642,7 @@ test('projects remains the detailed project inventory', async ({ page }) => {
   const reps = page.locator('.card').filter({
     has: page.getByRole('heading', { name: 'Reps & Co.', exact: true }),
   })
-  await expect(reps).toContainText('TestFlight')
+  await expect(reps.locator('.status')).toHaveText('● App Store')
   await expect(reps).not.toContainText('early TestFlight')
   await expect(reps.getByRole('link')).toHaveCount(3)
   await expect(
