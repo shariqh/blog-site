@@ -43,7 +43,7 @@ Reps & Co. is a [workout app on TestFlight](https://testflight.apple.com/join/Hn
 
 The problem with that flexibility is what happens when two people run the same training week through different models. If one model is conservative and another eager, they could propose different changes from identical data. That's what I expect from the current prompt design, not something I've measured. Switching provider should change the phrasing and the speed, not which adjustments show up.
 
-I've been working on a design that fixes this. The first part, the weekly coach check-in, is built, and I'm testing it myself before anyone else gets it.
+I've been working on a design that fixes this. A first version of the weekly coach check-in is built, and I'm testing it myself before anyone else gets it.
 
 <Image
   src="/static/images/blog/same-ai-coach-on-any-model/two-models.png"
@@ -60,7 +60,7 @@ The core of it is that the app owns the facts, the numbers, the choices and the 
 
 There are four decisions embedded in this design that make it concrete.
 
-The first is that in a check-in the app picks the changes and writes the reasons. My first version had the AI explain each change. When I ran the check-in through Claude and Apple's on-device model, Claude's reasons were right, but Apple's model gave the wrong reason for some changes. So the reasons are moving into the app, built from your logged sets, and the AI writes only the headline. A stronger model gets you a better headline, not different coaching.
+The first is that in a check-in the app picks the changes and writes the reasons. My first version had the AI explain each change. When I ran the check-in through Claude and Apple's on-device model, Claude's reasons were right, but Apple's model gave the wrong reason for some changes. So I'm changing the check-in so the app writes each reason from your logged sets and the AI writes only the headline. That change is in testing too. A stronger model gets you a better headline, not different coaching.
 
 The second is that the AI never writes numbers. The app shows numbers beside the coach's headline. Because there's no field in the response for a weight or rep count, the model can't invent one. That removes a category of hallucination without post-processing.
 
