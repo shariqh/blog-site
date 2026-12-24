@@ -70,11 +70,12 @@ const talksCount = String(talks.length).padStart(2, "0");
           )}
         </h3>
         <p class="desc">{p.blurb ?? p.description}</p>
-        {(p.site || p.repo || p.beta) && (
+        {(p.site || p.repo || p.beta || p.appStore) && (
           <div class="links">
             {p.site && <a href={safeHref(p.site)} target="_blank" rel="noopener">{host(p.site)} ↗</a>}
             {p.repo && <a href={safeHref(p.repo)} target="_blank" rel="noopener">github ↗</a>}
             {p.beta && <a href={safeHref(p.beta)} target="_blank" rel="noopener">TestFlight ↗</a>}
+            {p.appStore && <a href={safeHref(p.appStore)} target="_blank" rel="noopener">App Store ↗</a>}
           </div>
         )}
         {(p.site || p.repo) && <span class="card-arrow" aria-hidden="true">↗</span>}

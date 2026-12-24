@@ -16,6 +16,8 @@ export interface Project {
   status?: string;
   /** Public beta link (e.g. a TestFlight invite), shown on the Now and Projects pages. */
   beta?: string;
+  /** App Store listing, shown on the Now and Projects pages once the app is out. */
+  appStore?: string;
   /** Technology or product traits shown when this project is spotlighted. */
   stack?: readonly string[];
 }
@@ -96,7 +98,7 @@ export const testflight: Project[] = [
     description: "A workout app for iPhone where you bring your own AI API keys.",
     kind: "product",
     site: "https://bundleapps.io/work/reps-and-co/",
-    beta: "https://testflight.apple.com/join/Hny7ksYg",
+    appStore: "https://apps.apple.com/us/app/reps-co/id6836091625",
     status: "App Store",
   },
   {
@@ -105,8 +107,8 @@ export const testflight: Project[] = [
     description:
       "An iPhone app that records your screen and voice while you test an app, with marks, sections and an on-device transcript.",
     kind: "product",
-    beta: "https://testflight.apple.com/join/KMhUu3P9",
-    status: "TestFlight",
+    appStore: "https://apps.apple.com/us/app/test-recorder-by-bundle/id6836971126",
+    status: "App Store",
   },
 ];
 
