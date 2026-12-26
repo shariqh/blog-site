@@ -64,6 +64,11 @@ const focusProjects = [
               <a href={safeHref(project.beta)} target="_blank" rel="noopener">Join the TestFlight</a>
             </p>
           )}
+          {safeHref(project.appStore) && (
+            <p class="project-beta">
+              <a href={safeHref(project.appStore)} target="_blank" rel="noopener">Get it on the App Store</a>
+            </p>
+          )}
         </article>
       ))}
     </div>

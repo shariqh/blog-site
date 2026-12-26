@@ -543,18 +543,34 @@ test('now owns the changing snapshot', async ({ page }) => {
   await expect(
     page.getByRole('link', { name: 'Matryoshka', exact: true }),
   ).toHaveAttribute('href', 'https://matryoshka.bundleapps.io/')
+  await expect(
+    page.getByRole('link', { name: 'Reps & Co.', exact: true }),
+  ).toHaveAttribute('href', 'https://bundleapps.io/work/reps-and-co/')
   const betaLinks = page.getByRole('link', { name: 'Join the TestFlight', exact: true })
-  await expect(betaLinks).toHaveCount(3)
+  await expect(betaLinks).toHaveCount(1)
+  await expect(
+    page
+      .locator('.building')
+      .filter({ has: page.getByRole('heading', { name: 'Matryoshka', exact: true }) })
+      .getByRole('link', { name: 'Join the TestFlight', exact: true }),
+  ).toHaveAttribute('href', 'https://testflight.apple.com/join/zbxDR9K9')
+  const storeLinks = page.getByRole('link', { name: 'Get it on the App Store', exact: true })
+  await expect(storeLinks).toHaveCount(2)
   for (const [name, href] of [
-    ['Matryoshka', 'https://testflight.apple.com/join/zbxDR9K9'],
-    ['Reps & Co.', 'https://testflight.apple.com/join/Hny7ksYg'],
-    ['Test Recorder', 'https://testflight.apple.com/join/KMhUu3P9'],
+    ['Reps & Co.', 'https://apps.apple.com/us/app/reps-co/id6836091625'],
+    ['Test Recorder', 'https://apps.apple.com/us/app/test-recorder-by-bundle/id6836971126'],
   ]) {
     await expect(
       page
         .locator('.building')
         .filter({ has: page.getByRole('heading', { name, exact: true }) })
-        .getByRole('link', { name: 'Join the TestFlight', exact: true }),
+        .locator('.project-status'),
+    ).toHaveText('App Store')
+    await expect(
+      page
+        .locator('.building')
+        .filter({ has: page.getByRole('heading', { name, exact: true }) })
+        .getByRole('link', { name: 'Get it on the App Store', exact: true }),
     ).toHaveAttribute('href', href)
   }
 
@@ -633,20 +649,27 @@ test('projects remains the detailed project inventory', async ({ page }) => {
   const reps = page.locator('.card').filter({
     has: page.getByRole('heading', { name: 'Reps & Co.', exact: true }),
   })
-  await expect(reps).toContainText('TestFlight')
+  await expect(reps.locator('.status')).toHaveText('● App Store')
   await expect(reps).not.toContainText('early TestFlight')
-  await expect(reps.getByRole('link')).toHaveCount(1)
+  await expect(reps.getByRole('link')).toHaveCount(3)
   await expect(
-    reps.getByRole('link', { name: 'TestFlight ↗', exact: true }),
-  ).toHaveAttribute('href', 'https://testflight.apple.com/join/Hny7ksYg')
+    reps.getByRole('link', { name: 'Reps & Co.', exact: true }),
+  ).toHaveAttribute('href', 'https://bundleapps.io/work/reps-and-co/')
+  await expect(
+    reps.getByRole('link', { name: 'bundleapps.io ↗', exact: true }),
+  ).toHaveAttribute('href', 'https://bundleapps.io/work/reps-and-co/')
+  await expect(
+    reps.getByRole('link', { name: 'App Store ↗', exact: true }),
+  ).toHaveAttribute('href', 'https://apps.apple.com/us/app/reps-co/id6836091625')
+  await expect(reps.getByRole('link', { name: 'TestFlight ↗', exact: true })).toHaveCount(0)
   const testRecorder = page.locator('.card').filter({
     has: page.getByRole('heading', { name: 'Test Recorder', exact: true }),
   })
-  await expect(testRecorder).toContainText('TestFlight')
+  await expect(testRecorder.locator('.status')).toHaveText('● App Store')
   await expect(testRecorder.getByRole('link')).toHaveCount(1)
   await expect(
-    testRecorder.getByRole('link', { name: 'TestFlight ↗', exact: true }),
-  ).toHaveAttribute('href', 'https://testflight.apple.com/join/KMhUu3P9')
+    testRecorder.getByRole('link', { name: 'App Store ↗', exact: true }),
+  ).toHaveAttribute('href', 'https://apps.apple.com/us/app/test-recorder-by-bundle/id6836971126')
   const marketplace = page.locator('.card').filter({
     has: page.getByRole('heading', { name: 'A2A Marketplace', exact: true }),
   })
